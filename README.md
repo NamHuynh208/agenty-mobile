@@ -1,90 +1,90 @@
 # Agenty Mobile
 
-**Dùng thử:** https://agenty.namprojects.site (mở bằng Safari trên iPhone, cần khoá API của bạn)
+**Try it:** https://agenty.namprojects.site (open it in Safari on an iPhone; you need your own API key)
 
 **Agenty Mobile** is an iPhone-first AI assistant for editing Word, Excel, PowerPoint, and PDF files with your own API key.
 
-PWA chạy trên Safari/iPhone, dùng API OpenAI-compatible của bạn. **Không phải app native, file IPA hoặc bản App Store.** Người dùng chọn không dùng backend xử lý riêng, nên việc đọc/chỉnh file diễn ra trên thiết bị; chỉ nội dung được xác nhận mới gửi tới API AI.
+It is a PWA that runs in Safari on iPhone and uses your OpenAI-compatible API. **It is not a native app, an IPA file or an App Store release.** There is no processing backend by design: files are read and edited on the device, and only content you confirm is sent to the AI API. The interface is in Vietnamese.
 
-## Chức năng bản 0.1.0
+## Features in version 0.1.0
 
-| Định dạng | Làm được | Giới hạn quan trọng |
+| Format | What works | Important limits |
 |---|---|---|
-| Word `.docx` | Tạo tài liệu chữ; đọc đoạn/bảng/header/footer; sửa đoạn; AI đề xuất thay chữ/điền mẫu; xuất bản mới | Không phải trình dàn trang Word. Phần Track Changes chỉ đọc. Không đảm bảo bố cục khi chữ dài; không đọc hết hình/textbox/đối tượng nhúng. |
-| Excel `.xlsx` | Tạo bảng TSV; đọc ô, kiểu, formula/cache/format; sửa ô có kiểu rõ ràng; đề xuất AI; xuất file mới | Chỉ sửa ô đã có trong XML. Không thêm sheet/hàng/cột trong editor. Không có engine tính công thức; xoá cache công thức khi sửa để Excel tính lại, thay vì giữ số cũ sai. Không cho tạo công thức DDE/URL/external workbook. |
-| PowerPoint `.pptx` | Tạo slide chữ đơn giản; đọc và sửa chữ slide; đề xuất AI; giữ hình/biểu đồ có sẵn | Không chỉnh dữ liệu chart/SmartArt, không render slide hoặc tự chống tràn chữ tương đương Office. |
-| PDF `.pdf` | Đọc lớp chữ theo trang; tạo PDF tiếng Việt; đổi thứ tự/bỏ/nhân trang; xoay trang; thêm chữ overlay | Không OCR scan, không sửa/xoá chữ PDF gốc, không chỉnh bố cục như Word. |
+| Word `.docx` | Create text documents; read paragraphs, tables, headers and footers; edit paragraphs; AI-suggested replacements and form filling; export a new copy | Not a Word layout engine. Track Changes is read-only. Layout is not guaranteed when text gets longer; images, text boxes and embedded objects are not fully read. |
+| Excel `.xlsx` | Create sheets from TSV; read cells, types, formulas, cached values and formats; edit cells with an explicit type; AI suggestions; export a new file | Edits only cells that already exist in the XML. The editor cannot add sheets, rows or columns. No formula engine: the formula cache is cleared on edit so Excel recalculates instead of keeping stale numbers. DDE, URL and external workbook formulas cannot be created. |
+| PowerPoint `.pptx` | Create simple text slides; read and edit slide text; AI suggestions; keeps existing images and charts | Cannot edit chart or SmartArt data, render slides, or prevent text overflow the way Office does. |
+| PDF `.pdf` | Read the text layer by page; create PDFs with Vietnamese text; reorder, remove and duplicate pages; rotate pages; add overlay text | No OCR for scans, cannot edit or delete original PDF text, no Word-like layout editing. |
 
-- Chat tiếng Việt, API endpoint/model tuỳ chọn, lấy danh sách `/models`, dừng request.
-- AI chỉ trả đề xuất JSON với ID mục hiện có; app kiểm tra và hiển thị trước/sau. Chỉ áp dụng khi người dùng duyệt.
-- Không `exec`, không `eval`, không chạy Python/code từ AI, không tự truy cập file máy.
-- Khoá API chỉ nằm trong bộ nhớ tab, **không ghi vào localStorage, build hoặc log**. Tải lại trang phải nhập lại. Đây là lựa chọn an toàn đơn giản, không phải Keychain.
-- Tối đa 15 MB/file, 20.000 đoạn/ô, PDF 100 trang; ngữ cảnh AI có giới hạn và báo rõ độ bao phủ. Office giải nén/XML chạy trong Web Worker.
-- Giao diện sáng/tối, file picker, tải xuống và Web Share nếu trình duyệt hỗ trợ; cache tài nguyên tĩnh offline sau lần mở thành công.
+- Vietnamese chat, configurable API endpoint and model, `/models` listing, request cancellation.
+- The AI returns only JSON proposals that refer to existing item IDs; the app validates them and shows before/after. Nothing is applied until you approve it.
+- No `exec`, no `eval`, no running Python or other code from the AI, no access to device files on its own.
+- The API key stays only in the tab's memory and is **never written to localStorage, the build or logs**. You must enter it again after a reload. This is a simple safety choice, not a Keychain.
+- Up to 15 MB per file, 20,000 paragraphs/cells and 100 PDF pages; the AI context is limited and its coverage is reported clearly. Office unzipping and XML processing run in a Web Worker.
+- Light/dark themes, file picker, downloads, and Web Share where the browser supports it; static assets are cached for offline use after the first successful load.
 
-## Chạy thử trên Windows
+## Try it on Windows
 
-Yêu cầu Node.js 22.12+ hoặc 24 LTS và npm.
+Requires Node.js 22.12+ or 24 LTS, and npm.
 
 ```powershell
 npm ci
 npm run dev
 ```
 
-Mở `http://localhost:5173` trên máy tính. Dev server chỉ phục vụ file ứng dụng, không có endpoint xử lý tài liệu/API proxy. Có thể dừng bằng Ctrl+C ở terminal chạy server.
+Open `http://localhost:5173` on the computer. The dev server only serves app files; it has no document processing endpoint or API proxy. Press Ctrl+C in the terminal to stop it.
 
-**Không mở `index.html` bằng double-click/file://.** ES modules, worker và service worker cần web origin.
+**Do not open `index.html` by double-clicking it or through file://.** ES modules, the worker and the service worker need a web origin.
 
-## Đưa lên iPhone
+## Put it on an iPhone
 
-**Tên miền:** `https://agenty.namprojects.site`, chạy trên Cloudflare Pages. Xem `CLOUDFLARE.md` để upload và gắn custom domain; `npm run release` tạo `release/agenty-mobile-cloudflare.zip`.
+**Domain:** `https://agenty.namprojects.site`, hosted on Cloudflare Pages. See `CLOUDFLARE.md` for uploading and attaching a custom domain; `npm run release` creates `release/agenty-mobile-cloudflare.zip`.
 
 1. Build:
    ```powershell
    npm run build
    ```
-2. Đưa **nội dung thư mục `dist/`** lên một static host HTTPS mà bạn kiểm soát: GitHub Pages, Cloudflare Pages, Netlify hoặc host riêng. Không có API key trong thư mục này. Không cần backend đọc file, nhưng vẫn cần host phân phối HTML/JS/font.
-3. Với GitHub Pages: có thể tạo repo mới, đưa thư mục `dist` lên nhánh `gh-pages`, rồi Settings → Pages → chọn nhánh đó. Không push cả `node_modules`, file dữ liệu hoặc API key. Dự án chưa tự tạo repo hoặc triển khai thay bạn.
-4. Mở URL HTTPS bằng **Safari trên iPhone** → nút Chia sẻ → **Thêm vào Màn hình chính** → mở Agenty.
-5. Vào Cài đặt, nhập endpoint HTTPS, khoá API và tên model hỗ trợ `/chat/completions`.
-6. Chọn file từ Files/iCloud Drive. Chỉnh thủ công hoặc đồng ý gửi nội dung để dùng AI. Sau khi duyệt, **Tải bản hiện tại** hoặc **Chia sẻ → Lưu vào Tệp**.
+2. Upload the **contents of `dist/`** to an HTTPS static host you control: GitHub Pages, Cloudflare Pages, Netlify or your own. The folder contains no API key. No backend is needed to read files, but a host is still needed to serve the HTML, JS and fonts.
+3. For GitHub Pages: push the `dist` folder to a `gh-pages` branch, then choose that branch in Settings → Pages. Do not push `node_modules`, data files or API keys.
+4. Open the HTTPS URL in **Safari on the iPhone** → Share → **Add to Home Screen** → open Agenty.
+5. In Settings (*Cài đặt*), enter the HTTPS endpoint, the API key and the name of a model that supports `/chat/completions`.
+6. Pick a file from Files/iCloud Drive. Edit it by hand, or agree to send its content to use AI. After approving, **download the current version** or use **Share → Save to Files**.
 
-HTTP qua địa chỉ IP LAN chỉ hữu ích thử một số luồng, không đủ điều kiện cài/offline PWA như HTTPS. Không thể dùng `localhost` của máy tính làm địa chỉ trên iPhone.
+HTTP over a LAN IP address is only useful for trying some flows; it does not allow PWA install or offline use the way HTTPS does. The computer's `localhost` cannot be used as an address on the iPhone.
 
-### Điều kiện bắt buộc của API: CORS
+### Required from the API: CORS
 
-Client-only không thể bỏ qua chính sách CORS. Nhà cung cấp cần cho origin ứng dụng truy cập qua HTTPS, gồm preflight `OPTIONS` và:
+A client-only app cannot bypass CORS. The provider must allow the app's origin over HTTPS, including the `OPTIONS` preflight and:
 
 ```text
-Access-Control-Allow-Origin: https://dia-chi-host-cua-ban.example
+Access-Control-Allow-Origin: https://your-host.example
 Access-Control-Allow-Methods: GET, POST, OPTIONS
 Access-Control-Allow-Headers: Authorization, Content-Type
 ```
 
-`*` cũng có thể dùng nếu provider cho phép và không dùng cookie. App gửi Bearer token, không gửi cookie; redirect bị từ chối để tránh chuyển khoá sang host khác. `/models` thành công không đảm bảo model chat hoạt động.
+`*` also works if the provider allows it and no cookies are used. The app sends a Bearer token and no cookies; redirects are rejected so the key is never forwarded to another host. A successful `/models` call does not guarantee that the chat model works.
 
-Nếu endpoint dùng trên app Windows nhưng chặn browser CORS, **PWA này không gọi được**. Bạn cần provider bật CORS hoặc chuyển sang app native/backend riêng; không có mẹo phía JavaScript giải quyết an toàn điều đó. Không dùng proxy CORS công cộng vì có thể lộ khoá và tài liệu.
+If an endpoint works in the Windows app but blocks browser CORS, **this PWA cannot call it**. The provider must enable CORS, or you need a native app or your own backend; no JavaScript trick solves that safely. Do not use a public CORS proxy, because it can expose your key and documents.
 
-## Luồng làm việc
+## Workflow
 
-- **Trợ lý:** nhập yêu cầu văn bản, gắn file nếu cần. Với file, xem số mục sẽ gửi và đánh dấu đồng ý; đổi file/phạm vi phải đồng ý lại.
-- **Đề xuất sửa:** nhập yêu cầu cụ thể như “Thay Nguyễn Văn An bằng Nguyễn Văn Bình, không đổi nội dung còn lại”; bấm Đề xuất chỉnh sửa file bằng AI → kiểm tra Trước/Sau → Áp dụng.
-- **Tài liệu:** tìm/chọn các đoạn/ô để chỉ gửi phạm vi cần thiết; sửa tay không cần API. Hiển thị 40 mục/lần, không có nghĩa chỉ đọc 40 mục.
-- **Tạo mới:** Word/PDF dùng text, Excel dùng TSV (tab-separated), PPTX dùng dòng `---` chia slide. Nội dung có thể soạn với AI rồi dán vào mẫu tạo file; chat không tự sinh file bằng code.
-- **Excel mới:** chuỗi giữ nguyên kể cả `00123` hoặc bắt đầu `=`. Muốn ô số/công thức, chọn sửa ô rồi chọn kiểu rõ ràng. Mở Excel để tính công thức lại.
-- **PDF:** thứ tự `3,1` xuất trang 3 trước trang 1; `1-3,5` giữ trang 1–3 và 5. Overlay dùng toạ độ point của trang chưa xoay, gốc từ đáy; kiểm tra bản preview.
+- **Assistant:** type a request and attach a file if needed. For files, review how many items will be sent and tick to agree; changing the file or scope requires agreeing again.
+- **Suggested edits:** make a specific request such as "Replace Nguyễn Văn An with Nguyễn Văn Bình and leave the rest unchanged"; ask the AI to propose edits → check Before/After → Apply.
+- **Documents:** search for and select paragraphs or cells so that only the needed scope is sent; manual editing needs no API. 40 items are shown at a time, which does not mean only 40 are read.
+- **New files:** Word/PDF use plain text, Excel uses TSV (tab-separated), PPTX uses `---` lines to separate slides. You can draft content with the AI and paste it into the new file form; the chat does not generate files with code.
+- **New Excel files:** strings are kept as typed, including `00123` or text starting with `=`. For a number or formula cell, edit the cell and choose an explicit type. Open the file in Excel to recalculate formulas.
+- **PDF:** the order `3,1` exports page 3 before page 1; `1-3,5` keeps pages 1–3 and 5. Overlays use point coordinates of the unrotated page, with the origin at the bottom; check the preview.
 
-## An toàn và quyền riêng tư
+## Safety and privacy
 
-- App không tự upload file tới host tĩnh, không telemetry. Khi gửi AI, chỉ nội dung trích, tên file và cảnh báo được gửi đến endpoint bạn nhập. Provider có thể lưu/xử lý theo chính sách riêng.
-- Bạn phải tin host phân phối app: JavaScript trên origin này có thể truy cập khoá trong bộ nhớ. HTTPS/CSP và không dùng CDN giảm rủi ro, **không biến PWA thành kho bí mật tuyệt đối**.
-- Lịch sử tắt mặc định. Nếu bật, tối đa 30 tin được lưu trong localStorage, không mã hoá riêng; có thể chứa dữ liệu nhạy cảm. Tắt/xoá trong Cài đặt để dọn bản cục bộ. File không lưu bền trong app.
-- Bản sửa nằm trong RAM cho đến khi bạn tải/chia sẻ. iOS có thể đóng tab khi thiếu bộ nhớ; lưu ra Files thường xuyên. Không dựa vào cảnh báo beforeunload để bảo vệ dữ liệu trên iOS.
-- Bản gốc không bị ghi đè. Office có macro/chữ ký số bị từ chối. Không dùng chỉnh file quan trọng mà chưa mở lại bằng Office và đối soát.
-- PDF scan không OCR; các trang ít/không có chữ được liệt kê, không giả là đã đọc đủ.
-- Khi dừng request, provider có thể vẫn xử lý và tính phí. Không retry trả phí tự động.
+- The app never uploads files to its static host and has no telemetry. When you use AI, only the extracted content, file name and warnings go to the endpoint you entered. The provider may store or process them under its own policy.
+- You must trust the host that serves the app: JavaScript on this origin can read the key in memory. HTTPS, CSP and avoiding CDNs lower the risk but **do not make the PWA a perfect secret store**.
+- History is off by default. If enabled, up to 30 messages are saved in localStorage without separate encryption and may contain sensitive data. Turn it off or clear it in Settings to remove the local copy. Files are not stored permanently in the app.
+- Edits stay in RAM until you download or share them. iOS may close the tab when memory is low, so save to Files often. Do not rely on beforeunload warnings to protect data on iOS.
+- The original is never overwritten. Office files with macros or digital signatures are rejected. Always reopen important files in Office and check them.
+- Scanned PDFs are not OCRed; pages with little or no text are listed instead of being reported as fully read.
+- After you cancel a request, the provider may still process and bill it. Paid requests are never retried automatically.
 
-## Kiểm thử
+## Testing
 
 ```powershell
 npm test
@@ -94,22 +94,22 @@ npm run build
 npm audit
 ```
 
-Test API dùng dữ liệu giả và HTTP mock; **chưa dùng khoá thật hoặc kiểm tra CORS của nhà cung cấp bạn chọn**. Playwright WebKit trên Windows không thay thế Safari/iPhone thật. Kết quả và checklist được ghi tại `TESTING.md` sau khi hoàn tất.
+API tests use fake data and an HTTP mock; **no real key or provider CORS setup has been tested**. Playwright WebKit on Windows does not replace Safari on a real iPhone.
 
-## Cấu trúc
+## Structure
 
 ```text
-src/app.js            UI, consent, duyệt đề xuất, chia sẻ/download
-src/office.js         Open XML DOCX/XLSX/PPTX và validation thay đổi
-src/office.worker.js  giải nén/đọc/ghi Office ngoài main thread
-src/pdf.js            PDF.js read text, pdf-lib tạo/sửa trang, font tiếng Việt
+src/app.js            UI, consent, proposal review, share/download
+src/office.js         Open XML DOCX/XLSX/PPTX and change validation
+src/office.worker.js  unzip/read/write Office files off the main thread
+src/pdf.js            PDF.js text reading, pdf-lib page creation/editing, Vietnamese font
 src/api.js            HTTPS API, timeout/cancel, CORS/error, JSON proposal
-src/storage.js        allowlist settings, opt-in history, không lưu key
+src/storage.js        allowlist settings, opt-in history, never stores the key
 src/style.css         mobile-first, safe areas, light/dark, accessibility
-scripts/generate-sw.mjs  cache tài nguyên build, không cache API
-tests/                unit/integration và browser workflow
-public/fonts/         Roboto cho PDF cùng giấy phép Apache-2.0
-dist/                 bản build static để triển khai (sinh bởi npm run build)
+scripts/generate-sw.mjs  caches build assets, never the API
+tests/                unit/integration and browser workflow tests
+public/fonts/         Roboto for PDFs, with its Apache-2.0 license
+dist/                 static build for deployment (generated by npm run build)
 ```
 
-Thư viện và giấy phép tại `THIRD_PARTY_NOTICES.md`. Không tự tạo tài khoản host, publish App Store hoặc triển khai dịch vụ trong nhiệm vụ này.
+Libraries and licenses are listed in `THIRD_PARTY_NOTICES.md`.

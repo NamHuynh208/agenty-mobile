@@ -6,7 +6,7 @@
 - Kiểm thử: unit 15/15; browser 22/22 trên Chromium + WebKit; production offline PDF tiếng Việt qua service worker đạt trên cả hai; UI viewport mobile/landscape/desktop không overflow.
 - Đã cập nhật tài liệu triển khai Cloudflare, giới hạn API CORS, bảo mật khoá, thao tác file và third-party licenses.
 - Tên dự án tiếng Anh: **AI Office Assistant for iPhone**; giữ tên thương hiệu hiển thị Agenty Mobile và Cloudflare project/domain hiện tại.
-- Đã push source ban đầu lên GitHub public repository `NamHuynh208/ios-AI-through-API-application-Custom_for_pptx_design_and_office_work`, branch `main`, commit `df9501b425f422e7459750acbe3fad760537d01b`; working tree sạch.
+- Đã push source ban đầu lên GitHub public repository `NamHuynh208/agenty-mobile`, branch `main`, commit `df9501b425f422e7459750acbe3fad760537d01b`; working tree sạch.
 - Không commit `node_modules`, `dist`, screenshots/test results hoặc release ZIP; secret-pattern scan staged source không phát hiện khoá.
 - Chưa có kiểm thử iPhone/Safari vật lý hoặc API provider/key thật. Người dùng cần mở Safari iPhone và Add to Home Screen; API provider phải bật CORS cho origin production.
 - Không tạo app native/IPA/App Store; không nhúng khoá hoặc chạy code model.

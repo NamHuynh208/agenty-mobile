@@ -1,4 +1,6 @@
-# AI Office Assistant for iPhone
+# Agenty Mobile
+
+**Dùng thử:** https://agenty.namprojects.site (mở bằng Safari trên iPhone, cần khoá API của bạn)
 
 **Agenty Mobile** is an iPhone-first AI assistant for editing Word, Excel, PowerPoint, and PDF files with your own API key.
 
@@ -25,7 +27,6 @@ PWA chạy trên Safari/iPhone, dùng API OpenAI-compatible của bạn. **Khôn
 Yêu cầu Node.js 22.12+ hoặc 24 LTS và npm.
 
 ```powershell
-cd "D:\Project\GPT API IOS"
 npm ci
 npm run dev
 ```
@@ -36,7 +37,7 @@ Mở `http://localhost:5173` trên máy tính. Dev server chỉ phục vụ file
 
 ## Đưa lên iPhone
 
-**Tên miền dự kiến:** `https://agenty.namprojects.site`, dùng Cloudflare Pages. Xem `CLOUDFLARE.md` để upload và gắn custom domain; `npm run release` tạo `release/agenty-mobile-cloudflare.zip`. Chưa coi domain là đang hoạt động trước khi deploy/certificate được xác minh.
+**Tên miền:** `https://agenty.namprojects.site`, chạy trên Cloudflare Pages. Xem `CLOUDFLARE.md` để upload và gắn custom domain; `npm run release` tạo `release/agenty-mobile-cloudflare.zip`.
 
 1. Build:
    ```powershell

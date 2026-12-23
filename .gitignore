@@ -12,3 +12,4 @@ playwright-report/
 .impeccable/direction-options.json
 .wrangler/
 release/*.zip
+memory/

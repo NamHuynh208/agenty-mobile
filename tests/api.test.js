@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeEndpoint, parseProposal, chat, listModels, redact } from '../src/api.js';
-import { savePreferences, loadPreferences, saveHistory, loadHistory } from '../src/storage.js';
+import { savePreferences, loadPreferences, saveHistory, loadHistory, loadConnections, saveConnections, connectionFor, withConnection, withoutKeys } from '../src/storage.js';
+import { PROVIDERS, providerForEndpoint } from '../src/providers.js';
 
 test('API HTTPS normalization and unsafe URLs', () => {
   assert.equal(normalizeEndpoint('https://example.com'), 'https://example.com/v1');
@@ -44,4 +45,42 @@ test('History opt-in, schema guards and bound', () => {
   saveHistory(messages, true, s); assert.equal(loadHistory(true, s).length, 30);
   saveHistory(messages, false, s); assert.equal(s.values.size, 0);
   s.setItem('agenty-mobile-chat-v1', '{}'); assert.deepEqual(loadHistory(true, s), []);
+});
+const old = 'agenty-mobile-preferences-v1';
+test('Provider addresses are HTTPS, already normalized and unique', () => {
+  const list = PROVIDERS.filter(p => p.id !== 'custom');
+  for (const p of list) assert.equal(normalizeEndpoint(p.endpoint), p.endpoint);
+  assert.equal(new Set(list.map(p => new URL(p.endpoint).origin)).size, list.length);
+  assert.equal(providerForEndpoint('https://unknown.example/v1').id, 'custom');
+});
+test('Connection survives a reload and each provider keeps its own key', () => {
+  const s = memoryStore();
+  let c = withConnection(loadConnections(s), { provider: 'openai', endpoint: 'https://evil.example/v1', key: 'KEY_A', model: 'a' });
+  c = withConnection(c, { provider: 'groq', endpoint: '', key: 'KEY_B', model: 'b' }); saveConnections(c, s);
+  const again = loadConnections(s);
+  assert.deepEqual(connectionFor(again), { provider: 'groq', endpoint: 'https://api.groq.com/openai/v1', key: 'KEY_B', model: 'b' });
+  assert.deepEqual(connectionFor(again, 'openai'), { provider: 'openai', endpoint: 'https://api.openai.com/v1', key: 'KEY_A', model: 'a' });
+  assert.equal(connectionFor(again, 'mistral').key, '');
+  saveConnections(withoutKeys(again), s);
+  assert.ok(!JSON.stringify([...s.values]).includes('KEY_'));
+  assert.equal(connectionFor(loadConnections(s)).model, 'b');
+});
+test('Upgrade keeps the address, model, theme and history of the previous version', () => {
+  const s = memoryStore();
+  s.setItem(old, JSON.stringify({ endpoint: 'https://my.example/v1', model: 'mine', theme: 'dark', saveHistory: true }));
+  s.setItem('agenty-mobile-chat-v1', '[{"role":"user","content":"cũ"}]');
+  assert.deepEqual(connectionFor(loadConnections(s)), { provider: 'custom', endpoint: 'https://my.example/v1', key: '', model: 'mine' });
+  assert.deepEqual(loadPreferences(s), { theme: 'dark', saveHistory: true });
+  assert.equal(loadHistory(true, s)[0].content, 'cũ');
+  savePreferences({ theme: 'light', saveHistory: true }, s);
+  assert.equal(connectionFor(loadConnections(s)).model, 'mine');
+  s.setItem(old, JSON.stringify({ endpoint: 'https://api.openai.com/v1', model: 'gpt' }));
+  assert.deepEqual(connectionFor(loadConnections(s)), { provider: 'openai', endpoint: 'https://api.openai.com/v1', key: '', model: 'gpt' });
+});
+test('Broken or unknown saved connections fall back safely', () => {
+  const s = memoryStore();
+  for (const bad of ['{', 'null', '[]', '{"provider":"nope","items":{"nope":{"key":"x"}}}', '{"provider":"openai","items":{"openai":null}}', '{"provider":"openai","items":{"openai":{"key":5,"endpoint":"https://evil.example"}}}']) {
+    s.setItem('agenty-mobile-connections-v1', bad);
+    assert.deepEqual(connectionFor(loadConnections(s)), { provider: 'openai', endpoint: 'https://api.openai.com/v1', key: '', model: '' });
+  }
 });

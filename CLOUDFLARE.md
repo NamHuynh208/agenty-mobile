@@ -39,6 +39,12 @@ npx wrangler pages deploy dist --project-name agenty-mobile --branch main
 
 Sau deploy, thêm custom domain bằng Dashboard như trên. Không tự tạo project trùng nếu `agenty-mobile` đã tồn tại.
 
+## Trang /demo
+
+- `npm run build` tạo thêm `dist/demo.html`. Cloudflare Pages tự phục vụ tệp này tại `/demo` (và chuyển `/demo.html` về `/demo`), nên không cần `_redirects`. Không thêm `404.html` ở gốc nếu vẫn muốn các đường dẫn khác rơi về `index.html`.
+- Trang có CSP riêng `connect-src 'self'`: trình duyệt chặn mọi request ra ngoài. Không thay thẻ meta này bằng CSP chung trong `_headers`.
+- Service worker của app không cache `demo.html` và mã riêng của demo; demo cũng không đăng ký service worker.
+
 ## CORS cho nhà cung cấp AI
 
 Origin sản xuất là:
@@ -54,8 +60,9 @@ Cloudflare Pages **không sửa được CORS của API bên thứ ba** chỉ b�
 ## Sau triển khai phải kiểm tra
 
 - HTTPS hợp lệ, custom domain Active, không vòng redirect.
-- Mở app → có ba tab; thử tạo DOCX/PDF giả rồi tải/chia sẻ vào Files.
-- API key không có trong source/build; nhập trong phiên iPhone. `/models` không thay thế kiểm tra chat.
+- Mở app → menu có Trợ lý, Tài liệu, Cài đặt; thử tạo DOCX/PDF giả rồi tải/chia sẻ vào Files.
+- Mở `/demo`: tiêu đề tab là “Agenty Mobile · Demo”, có thanh “Bản demo”, tab Network không có request ra ngoài.
+- API key không có trong source/build; người dùng nhập trong app và key được lưu trên thiết bị đó. Đóng mở lại app phải còn kết nối. `/models` không thay thế kiểm tra chat.
 - iPhone có thể xoá RAM/tab khi chuyển app; lưu tài liệu ra Files trước khi đóng.
 - Tắt mạng sau lần tải thành công: mở lại được app/tạo tài liệu đơn giản; AI cần mạng.
 - Khi đổi bản build, đóng và mở lại PWA để service worker mới có cơ hội active. Không xoá cache/browser storage khi đang có bản sửa chưa lưu.

@@ -1,10 +1,12 @@
+import { PROVIDERS } from './providers.js';
+
 export function normalizeEndpoint(value) {
   let url;
   try { url = new URL(value.trim()); } catch { throw new Error('Địa chỉ API không hợp lệ. Ví dụ https://provider.example/v1'); }
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw new Error('API cần HTTPS, không chứa mật khẩu, query hoặc fragment trong URL.');
   let path = url.pathname.replace(/\/+$/, '');
   if (path.endsWith('/chat/completions')) path = path.slice(0, -17);
-  if (!path) path = '/v1';
+  if (!path && !PROVIDERS.some(p => p.endpoint === url.origin)) path = '/v1';
   return url.origin + path;
 }
 export function redact(text, key) { return key ? String(text).split(key).join('[đã che khoá]') : String(text); }

@@ -2,15 +2,21 @@ import { test, expect } from '@playwright/test';
 import { createWord, createSpreadsheet, createSlides } from '../../src/office.js';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 
+async function go(page, name) {
+  const menu = page.getByRole('button', { name: 'Mở menu', exact: true });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('navigation').getByRole('button', { name, exact: true }).click();
+}
 async function settings(page) {
-  await page.getByRole('navigation').getByRole('button', { name: 'Cài đặt', exact: true }).click();
-  await page.getByLabel('Địa chỉ API OpenAI-compatible').fill('https://qa-api.example/v1');
+  await go(page, 'Cài đặt');
+  await page.getByRole('combobox', { name: 'Nhà cung cấp', exact: true }).selectOption('custom');
+  await page.getByLabel('Địa chỉ API', { exact: true }).fill('https://qa-api.example/v1');
   await page.getByLabel('Khoá API', { exact: true }).fill('fake_qa_key_only');
   await page.getByLabel('Model chat').fill('qa-model');
   await page.getByRole('button', { name: 'Lưu cài đặt', exact: true }).click();
-  await page.getByRole('button', { name: 'Trợ lý', exact: true }).click();
+  await go(page, 'Trợ lý');
 }
-test('small-screen no overflow, chat API, draft preserved, no key in storage, safe text', async ({ page }) => {
+test('small-screen no overflow, chat API, draft preserved, key only in its own storage entry, safe text', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.route('https://qa-api.example/**', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ choices: [{ message: { content: '<script>window.evil=true</script> QCODEBLOCK999Q Nguyễn Văn An' } }] }) }));
   await page.goto('/');
@@ -22,7 +28,8 @@ test('small-screen no overflow, chat API, draft preserved, no key in storage, sa
   await page.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click();
   await expect(page.locator('.message.assistant')).toContainText('QCODEBLOCK999Q');
   expect(await page.evaluate(() => window.evil)).toBeUndefined();
-  expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain('fake_qa_key_only');
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(k => localStorage[k].includes('fake_qa_key_only')))).toEqual(['agenty-mobile-connections-v1']);
+  expect(page.url()).not.toContain('fake_qa_key_only');
   expect(errors).toEqual([]);
   await page.screenshot({ path: `.impeccable/review/${test.info().project.name}-chat.png`, fullPage: true });
 });
@@ -31,7 +38,7 @@ test('Word upload, manual edit and download original retained', async ({ page })
   const bytes = createWord('Báo cáo', 'Nguyễn Văn An\n1234.56');
   await page.locator('#file-input').setInputFiles({ name: 'bao_cao.docx', mimeType: 'application/octet-stream', buffer: Buffer.from(bytes) });
   await expect(page.locator('.file-info')).toContainText('bao_cao.docx');
-  await page.getByRole('button', { name: 'Tài liệu', exact: true }).click();
+  await go(page, 'Tài liệu');
   await page.getByRole('button', { name: 'Sửa Đoạn 2', exact: true }).click();
   await page.getByLabel('Nội dung mới', { exact: true }).fill('Nguyễn Văn Bình');
   await page.getByRole('button', { name: 'Tạo bản sửa', exact: true }).click();
@@ -45,6 +52,7 @@ test('AI editing requires consent, offers diff, only changes after approval', as
   await page.route('https://qa-api.example/**', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ choices: [{ message: { content: JSON.stringify({ summary: 'Đổi tên', changes: [{ id: 'word:word/document.xml:1', text: 'Nguyễn Văn Bình' }] }) } }] }) }));
   await page.goto('/'); await settings(page);
   await page.locator('#file-input').setInputFiles({ name: 'qa.docx', mimeType: 'application/octet-stream', buffer: Buffer.from(createWord('QA', 'Nguyễn Văn An')) });
+  await page.getByRole('checkbox', { name: /Tôi đồng ý gửi/ }).waitFor(); // file mở xong mới gõ, tránh lúc màn hình vẽ lại
   await page.getByLabel('Yêu cầu cho trợ lý').fill('Đổi An thành Bình');
   await page.getByRole('button', { name: 'Đề xuất chỉnh sửa file bằng AI', exact: true }).click();
   await expect(page.locator('#feedback')).toContainText('Cần đồng ý');
@@ -54,13 +62,13 @@ test('AI editing requires consent, offers diff, only changes after approval', as
   await expect(page.locator('.proposal')).toContainText('Nguyễn Văn Bình');
   await page.getByRole('button', { name: 'Áp dụng 1 thay đổi', exact: true }).click();
   await expect(page.locator('.proposal')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Tài liệu', exact: true }).click();
+  await go(page, 'Tài liệu');
   await expect(page.locator('#blocks-list')).toContainText('Nguyễn Văn Bình');
 });
 test('Excel edit explicit numeric type, no automatic formula execution', async ({ page }) => {
   await page.goto('/');
   await page.locator('#file-input').setInputFiles({ name: 'qa.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from(createSpreadsheet([['Mã', 'Tiền'], ['00123', 1234.56]])) });
-  await page.getByRole('button', { name: 'Tài liệu', exact: true }).click();
+  await go(page, 'Tài liệu');
   await page.getByRole('button', { name: 'Sửa Dữ liệu!B2', exact: true }).click();
   await page.getByLabel('Nội dung mới', { exact: true }).fill('2345.67');
   await page.getByLabel('Kiểu dữ liệu ô').selectOption('number');
@@ -69,7 +77,7 @@ test('Excel edit explicit numeric type, no automatic formula execution', async (
   await expect(page.locator('#blocks-list')).toContainText('00123');
 });
 test('PPTX on-device creation and reload', async ({ page }) => {
-  await page.goto('/'); await page.getByRole('button', { name: 'Tài liệu', exact: true }).click();
+  await page.goto('/'); await go(page, 'Tài liệu');
   await page.getByRole('button', { name: 'PowerPoint', exact: true }).click();
   await page.getByLabel('Tiêu đề tài liệu mới').fill('Báo cáo quý');
   await page.getByLabel('Nội dung tài liệu mới').fill('Doanh thu\n123 triệu\n---\nKết luận\nTăng trưởng');
@@ -83,7 +91,7 @@ test('PDF import, text extraction, reorder and Vietnamese PDF creation', async (
   for (let i = 1; i <= 3; i++) pdf.addPage().drawText(`PAGE_${i}_QA_TEXT_123456789`, { x: 40, y: 500, font });
   await page.goto('/');
   await page.locator('#file-input').setInputFiles({ name: 'qa.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await pdf.save()) });
-  await page.getByRole('button', { name: 'Tài liệu', exact: true }).click();
+  await go(page, 'Tài liệu');
   await expect(page.locator('#blocks-list')).toContainText('PAGE_3_QA');
   await page.getByText('Sắp xếp, xoay trang hoặc thêm chữ', { exact: true }).click();
   await page.getByLabel('Thứ tự trang PDF').fill('3,1');
@@ -124,19 +132,19 @@ test('cancel API does not commit late answer, keeps draft', async ({ page }) => 
 test('bulk clear selection revokes upload consent', async ({ page }) => {
   await page.goto('/'); await settings(page);
   await page.locator('#file-input').setInputFiles({ name: 'qa.docx', mimeType: 'application/octet-stream', buffer: Buffer.from(createWord('QA', 'Private rest')) });
-  await page.getByRole('button', { name: 'Tài liệu', exact: true }).click();
+  await go(page, 'Tài liệu');
   await page.getByRole('checkbox', { name: 'Chọn Đoạn 1', exact: true }).check();
-  await page.getByRole('button', { name: 'Trợ lý', exact: true }).click();
+  await go(page, 'Trợ lý');
   await page.getByRole('checkbox', { name: /Tôi đồng ý gửi/ }).check();
-  await page.getByRole('button', { name: 'Tài liệu', exact: true }).click();
+  await go(page, 'Tài liệu');
   await page.getByRole('button', { name: 'Bỏ chọn', exact: true }).click();
-  await page.getByRole('button', { name: 'Trợ lý', exact: true }).click();
+  await go(page, 'Trợ lý');
   await expect(page.getByRole('checkbox', { name: /Tôi đồng ý gửi/ })).not.toBeChecked();
 });
 test('creating async file blocks competing open until completion', async ({ page }) => {
   let release;
   await page.route('**/fonts/Roboto-Regular.ttf', async route => { await new Promise(resolve => { release = resolve; }); await route.continue(); });
-  await page.goto('/'); await page.getByRole('button', { name: 'Tài liệu', exact: true }).click();
+  await page.goto('/'); await go(page, 'Tài liệu');
   await page.getByRole('button', { name: 'PDF', exact: true }).click();
   await page.getByLabel('Tiêu đề tài liệu mới').fill('Creating');
   await page.getByLabel('Nội dung tài liệu mới').fill('QA');
@@ -155,13 +163,13 @@ test('mobile home/settings light-dark and narrow layout captures', async ({ page
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    const input = page.getByLabel('Yêu cầu cho trợ lý'); await input.scrollIntoViewIfNeeded();
-    const box = await input.boundingBox(), nav = await page.locator('.bottom-nav').boundingBox();
-    expect(box.y + box.height).toBeLessThanOrEqual(nav.y + 1);
+    const box = await page.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).boundingBox();
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height);
+    await expect(page.getByRole('navigation')).toHaveCount(width >= 1000 ? 1 : 0);
   }
   await page.screenshot({ path: '.impeccable/review/desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('navigation').getByRole('button', { name: 'Cài đặt', exact: true }).click();
+  await go(page, 'Cài đặt');
   await page.getByRole('combobox', { name: 'Giao diện', exact: true }).selectOption('dark');
   await page.getByLabel('Model chat').fill('qa');
   await page.getByRole('button', { name: 'Lưu cài đặt', exact: true }).click();

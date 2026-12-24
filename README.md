@@ -1,6 +1,8 @@
 # Agenty Mobile
 
-**Try it:** https://agenty.namprojects.site (open it in Safari on an iPhone; you need your own API key)
+**Live demo:** https://agenty.namprojects.site/demo (sample files and a simulated AI, no key needed)
+
+**The app:** https://agenty.namprojects.site (open it in Safari on an iPhone; you need your own API key)
 
 **Agenty Mobile** is an iPhone-first AI assistant for editing Word, Excel, PowerPoint, and PDF files with your own API key.
 
@@ -15,10 +17,11 @@ It is a PWA that runs in Safari on iPhone and uses your OpenAI-compatible API. *
 | PowerPoint `.pptx` | Create simple text slides; read and edit slide text; AI suggestions; keeps existing images and charts | Cannot edit chart or SmartArt data, render slides, or prevent text overflow the way Office does. |
 | PDF `.pdf` | Read the text layer by page; create PDFs with Vietnamese text; reorder, remove and duplicate pages; rotate pages; add overlay text | No OCR for scans, cannot edit or delete original PDF text, no Word-like layout editing. |
 
-- Vietnamese chat, configurable API endpoint and model, `/models` listing, request cancellation.
+- Vietnamese chat, `/models` listing, request cancellation.
+- Ready-made addresses for OpenAI, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral and xAI, plus a custom address. Each one was checked against the provider's documentation and from Chromium and WebKit.
 - The AI returns only JSON proposals that refer to existing item IDs; the app validates them and shows before/after. Nothing is applied until you approve it.
 - No `exec`, no `eval`, no running Python or other code from the AI, no access to device files on its own.
-- The API key stays only in the tab's memory and is **never written to localStorage, the build or logs**. You must enter it again after a reload. This is a simple safety choice, not a Keychain.
+- The provider, key and model are remembered on the device, one key per provider, so the app opens ready to use. The key is stored in localStorage **without encryption** and is never part of the build, logs, URLs or offline cache. *Cài đặt* says so and has a button that erases every saved key.
 - Up to 15 MB per file, 20,000 paragraphs/cells and 100 PDF pages; the AI context is limited and its coverage is reported clearly. Office unzipping and XML processing run in a Web Worker.
 - Light/dark themes, file picker, downloads, and Web Share where the browser supports it; static assets are cached for offline use after the first successful load.
 
@@ -46,7 +49,7 @@ Open `http://localhost:5173` on the computer. The dev server only serves app fil
 2. Upload the **contents of `dist/`** to an HTTPS static host you control: GitHub Pages, Cloudflare Pages, Netlify or your own. The folder contains no API key. No backend is needed to read files, but a host is still needed to serve the HTML, JS and fonts.
 3. For GitHub Pages: push the `dist` folder to a `gh-pages` branch, then choose that branch in Settings → Pages. Do not push `node_modules`, data files or API keys.
 4. Open the HTTPS URL in **Safari on the iPhone** → Share → **Add to Home Screen** → open Agenty.
-5. In Settings (*Cài đặt*), enter the HTTPS endpoint, the API key and the name of a model that supports `/chat/completions`.
+5. In Settings (*Cài đặt*), choose a provider, enter the API key and the name of a model that supports `/chat/completions`. Do this in the installed app: it does not share storage with Safari.
 6. Pick a file from Files/iCloud Drive. Edit it by hand, or agree to send its content to use AI. After approving, **download the current version** or use **Share → Save to Files**.
 
 HTTP over a LAN IP address is only useful for trying some flows; it does not allow PWA install or offline use the way HTTPS does. The computer's `localhost` cannot be used as an address on the iPhone.
@@ -63,6 +66,8 @@ Access-Control-Allow-Headers: Authorization, Content-Type
 
 `*` also works if the provider allows it and no cookies are used. The app sends a Bearer token and no cookies; redirects are rejected so the key is never forwarded to another host. A successful `/models` call does not guarantee that the chat model works.
 
+Calls from a browser were blocked by Anthropic, NVIDIA and Cerebras when checked on 2026-12-24, so they are not in the list. Claude models can be used through OpenRouter.
+
 If an endpoint works in the Windows app but blocks browser CORS, **this PWA cannot call it**. The provider must enable CORS, or you need a native app or your own backend; no JavaScript trick solves that safely. Do not use a public CORS proxy, because it can expose your key and documents.
 
 ## Workflow
@@ -77,7 +82,7 @@ If an endpoint works in the Windows app but blocks browser CORS, **this PWA cann
 ## Safety and privacy
 
 - The app never uploads files to its static host and has no telemetry. When you use AI, only the extracted content, file name and warnings go to the endpoint you entered. The provider may store or process them under its own policy.
-- You must trust the host that serves the app: JavaScript on this origin can read the key in memory. HTTPS, CSP and avoiding CDNs lower the risk but **do not make the PWA a perfect secret store**.
+- You must trust the host that serves the app: JavaScript on this origin can read the saved keys. Anyone who can unlock the device can use them too, so erase them on a shared device. HTTPS, CSP and avoiding CDNs lower the risk but **do not make the PWA a perfect secret store**.
 - History is off by default. If enabled, up to 30 messages are saved in localStorage without separate encryption and may contain sensitive data. Turn it off or clear it in Settings to remove the local copy. Files are not stored permanently in the app.
 - Edits stay in RAM until you download or share them. iOS may close the tab when memory is low, so save to Files often. Do not rely on beforeunload warnings to protect data on iOS.
 - The original is never overwritten. Office files with macros or digital signatures are rejected. Always reopen important files in Office and check them.
@@ -94,19 +99,21 @@ npm run build
 npm audit
 ```
 
-API tests use fake data and an HTTP mock; **no real key or provider CORS setup has been tested**. Playwright WebKit on Windows does not replace Safari on a real iPhone.
+API tests use fake data and an HTTP mock; **no real key has been used**. Provider CORS was checked with a dummy token only. Playwright WebKit on Windows does not replace Safari on a real iPhone.
 
 ## Structure
 
 ```text
 src/app.js            UI, consent, proposal review, share/download
+src/providers.js      provider list and addresses
+src/demo.js           /demo: sample files, simulated AI, storage in memory only
 src/office.js         Open XML DOCX/XLSX/PPTX and change validation
 src/office.worker.js  unzip/read/write Office files off the main thread
 src/pdf.js            PDF.js text reading, pdf-lib page creation/editing, Vietnamese font
 src/api.js            HTTPS API, timeout/cancel, CORS/error, JSON proposal
-src/storage.js        allowlist settings, opt-in history, never stores the key
+src/storage.js        settings, saved connections (one key per provider), opt-in history
 src/style.css         mobile-first, safe areas, light/dark, accessibility
-scripts/generate-sw.mjs  caches build assets, never the API
+scripts/generate-sw.mjs  caches the app's build assets, never the API or /demo
 tests/                unit/integration and browser workflow tests
 public/fonts/         Roboto for PDFs, with its Apache-2.0 license
 dist/                 static build for deployment (generated by npm run build)

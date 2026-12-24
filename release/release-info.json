@@ -1,9 +1,9 @@
 {
   "version": "0.1.0",
   "target": "https://agenty.namprojects.site",
-  "fileCount": 28,
-  "zipBytes": 1759742,
-  "sha256": "378e43405407fa250664b59c25bb81774b855446ea80891442ae1786af404d11",
+  "fileCount": 30,
+  "zipBytes": 1844756,
+  "sha256": "64c8d37b8ce9d65db6f73cda5a9717b783a2c6c88753069b05a5b0daa42ddf73",
   "containsAPIKey": false,
   "deployed": true,
   "verifiedAt": "2026-12-24",

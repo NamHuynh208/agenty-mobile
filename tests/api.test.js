@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeEndpoint, parseProposal, chat, listModels, redact } from '../src/api.js';
-import { savePreferences, loadPreferences, saveHistory, loadHistory, loadConnections, saveConnections, connectionFor, withConnection, withoutKeys } from '../src/storage.js';
+import { savePreferences, loadPreferences, historyWasOff, saveHistory, loadHistory, loadConnections, saveConnections, connectionFor, withConnection, withoutKeys } from '../src/storage.js';
 import { PROVIDERS, providerForEndpoint } from '../src/providers.js';
 import { parseMarkdown, parseInline } from '../src/markdown.js';
 
@@ -40,7 +40,7 @@ test('Preferences never persist API key even when supplied', () => {
   assert.ok(!JSON.stringify([...s.values]).includes('DO_NOT_PERSIST'));
   assert.equal(loadPreferences(s).key, undefined); assert.equal(loadPreferences(s).theme, 'dark');
 });
-test('History opt-in, schema guards and bound', () => {
+test('History schema guards and bound', () => {
   const s = memoryStore(), messages = Array.from({ length: 100 }, () => ({ role: 'user', content: 'QA' }));
   const chats = Array.from({ length: 40 }, (_, i) => ({ id: 'c' + i, messages }));
   saveHistory(chats, false, s); assert.deepEqual(loadHistory(false, s), []);
@@ -80,6 +80,11 @@ test('Upgrade keeps the address, model, theme and history of the previous versio
   assert.equal(connectionFor(loadConnections(s)).model, 'mine');
   s.setItem(old, JSON.stringify({ endpoint: 'https://api.openai.com/v1', model: 'gpt' }));
   assert.deepEqual(connectionFor(loadConnections(s)), { provider: 'openai', endpoint: 'https://api.openai.com/v1', key: '', model: 'gpt' });
+});
+test('History is on by default, also after an old version stored false by itself, and a real choice is kept', () => {
+  const s = memoryStore(); assert.equal(loadPreferences(s).saveHistory, true); assert.equal(historyWasOff(s), false);
+  s.setItem(old, '{"theme":"dark","saveHistory":false}'); assert.equal(historyWasOff(s), true); assert.equal(loadPreferences(s).saveHistory, true);
+  savePreferences({ theme: 'dark', saveHistory: false }, s); assert.equal(historyWasOff(s), false); assert.equal(loadPreferences(s).saveHistory, false);
 });
 test('Broken or unknown saved connections fall back safely', () => {
   const s = memoryStore();

@@ -1,7 +1,7 @@
 import './style.css';
 import { LIMITS, documentContext, validateChanges, createWord, createSpreadsheet, createSlides } from './office.js';
 import { chat, listModels, normalizeEndpoint, parseProposal, CHAT_SYSTEM, EDIT_SYSTEM } from './api.js';
-import { loadPreferences, savePreferences, loadHistory, saveHistory, loadConnections, saveConnections, connectionFor, withConnection, withoutKeys, CONNECTIONS_KEY, HISTORY_KEY } from './storage.js';
+import { loadPreferences, historyWasOff, savePreferences, loadHistory, saveHistory, loadConnections, saveConnections, connectionFor, withConnection, withoutKeys, CONNECTIONS_KEY, HISTORY_KEY } from './storage.js';
 import { PROVIDERS, providerById } from './providers.js';
 import { parseMarkdown, parseInline } from './markdown.js';
 
@@ -390,7 +390,7 @@ function settingsPanel() {
     const id = provider.value, c = new AbortController(); state.controller = c; state.busy = CHECKING; result.textContent = 'Đang lấy danh sách model…';
     try { const ids = await listModels({ endpoint: endpoint.value, key: key.value }, c.signal); if (provider.value === id) { models.replaceChildren(...ids.map(id => h('option', { value: id }))); result.textContent = `Lấy được ${ids.length} model. Bấm vào ô Model chat để chọn; hãy gửi thử một tin nhắn để chắc model dùng được.`; } }
     catch (err) { if (provider.value === id) result.textContent = err.message; } finally { state.controller = null; state.busy = null; }
-  }, 'button secondary'), button('Xoá khoá khỏi thiết bị', eraseKeys, 'button danger'), h('h2', {}, 'Ứng dụng'), h('label', {}, h('span', {}, 'Giao diện'), themeSelect), h('label', { className: 'checkbox-label' }, history, h('span', {}, 'Lưu lịch sử trò chuyện trên trình duyệt này')), h('small', {}, 'Tắt mặc định: đóng app là danh sách Gần đây mất. Nếu bật, app giữ 30 cuộc gần nhất, mỗi cuộc 30 tin nhắn cuối; văn bản trò chuyện có thể chứa dữ liệu nhạy cảm và không được mã hoá riêng. Không lưu file đính kèm.'), h('button', { type: 'submit', className: 'button wide' }, 'Lưu cài đặt'), result);
+  }, 'button secondary'), button('Xoá khoá khỏi thiết bị', eraseKeys, 'button danger'), h('h2', {}, 'Ứng dụng'), h('label', {}, h('span', {}, 'Giao diện'), themeSelect), h('label', { className: 'checkbox-label' }, history, h('span', {}, 'Lưu lịch sử trò chuyện trên trình duyệt này')), h('small', {}, 'Bật sẵn để mở lại được các cuộc trong Gần đây. App giữ 30 cuộc gần nhất, mỗi cuộc 30 tin nhắn cuối; văn bản trò chuyện có thể chứa dữ liệu nhạy cảm và không được mã hoá riêng. Không lưu file đính kèm.'), h('button', { type: 'submit', className: 'button wide' }, 'Lưu cài đặt'), result);
   return h('div', { className: 'settings-panel' }, h('h1', {}, 'Cài đặt'), h('p', { className: 'muted' }, 'Dùng API của bạn. Nội dung bạn gửi đi tuân theo chính sách dữ liệu và giá của nhà cung cấp. Không nhập khoá nếu bạn không tin host đang phục vụ app.'), form,
     h('section', { className: 'help-section' }, h('h2', {}, 'Dùng trên iPhone'), h('ol', {}, h('li', {}, 'Mở địa chỉ HTTPS của app bằng Safari.'), h('li', {}, 'Chia sẻ → Thêm vào Màn hình chính → mở Agenty.'), h('li', {}, 'Nhập API và model trong app vừa thêm: app này không dùng chung bộ nhớ với Safari. Safari có thể tự xoá dữ liệu của trang không mở trong 7 ngày; app trên Màn hình chính thì không.'), h('li', {}, 'Mở tài liệu từ Files; dùng Chia sẻ để lưu bản mới.')), h('p', {}, 'Đây là PWA, không phải IPA. Host chỉ phân phối file tĩnh, không xử lý tài liệu. App v0.1.0; chưa được xác minh trên iPhone thật.'), h('p', {}, 'Không hỗ trợ .doc/.xls/.ppt cũ, macro, file có mật khẩu/chữ ký số, OCR scan hoặc chạy Python. Chỉnh Office không thay thế bộ dàn trang của Microsoft Office.'), button('Xoá lịch sử lưu trên máy', () => { if (!confirm('Xoá lịch sử hội thoại trên trình duyệt này? Không ảnh hưởng file trong Files.')) return; state.chats = []; state.chat = null; state.proposal = null; try { localStorage.removeItem(HISTORY_KEY); } catch {} render(); flash('Đã xoá lịch sử cục bộ.'); }, 'button danger')));
 }
@@ -440,4 +440,5 @@ if ('serviceWorker' in navigator && import.meta.env.PROD && !('demo' in document
 window.addEventListener('offline', () => flash('Đang offline. Chỉnh file thủ công vẫn dùng được nếu tài nguyên đã cache; gọi AI cần mạng.'));
 render();
 showLatest();
+if (historyWasOff()) try { savePreferences(state.prefs); flash('Từ bản này, app lưu lịch sử trò chuyện trên máy để mở lại được. Không muốn thì tắt trong Cài đặt.'); } catch { /* Không ghi được thì lần sau báo lại. */ }
 export { openFile };

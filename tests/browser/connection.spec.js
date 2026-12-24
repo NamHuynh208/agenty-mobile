@@ -179,3 +179,15 @@ test('new chat keeps earlier chats in the list, where they reopen and can be del
   await expect(nav.getByRole('button', { name: 'Câu thứ nhất', exact: true })).toHaveCount(0);
   await expect(nav.getByRole('button', { name: 'Câu thứ hai', exact: true })).toBeVisible();
 });
+test('chats survive a reload by default, and turning history off removes them', async ({ page }) => {
+  await record(page);
+  await page.addInitScript(() => { if (!localStorage.length) { localStorage['agenty-mobile-preferences-v1'] = '{"theme":"system","saveHistory":false}'; localStorage['agenty-mobile-connections-v1'] = '{"provider":"openai","items":{"openai":{"key":"fake","model":"m1"}}}'; } });
+  await page.goto('/'); await expect(page.locator('#feedback')).toContainText('app lưu lịch sử trò chuyện');
+  await ask(page, 'Câu cần giữ'); await page.reload();
+  await expect(page.locator('.message.user')).toContainText('Câu cần giữ'); await expect(page.locator('#feedback')).toBeEmpty();
+  await open(page, 'Cài đặt'); const keep = page.getByRole('checkbox', { name: 'Lưu lịch sử trò chuyện trên trình duyệt này' });
+  await expect(keep).toBeChecked(); await keep.uncheck();
+  await page.getByRole('button', { name: 'Lưu cài đặt', exact: true }).click(); await expect(page.locator('.settings-result')).toContainText('Đã lưu');
+  expect(await page.evaluate(() => localStorage['agenty-mobile-chat-v1'])).toBeUndefined();
+  await page.reload(); await expect(page.locator('.home')).toBeVisible();
+});

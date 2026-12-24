@@ -2,17 +2,19 @@ import { providerById, providerForEndpoint } from './providers.js';
 
 const KEY = 'agenty-mobile-preferences-v1';
 export const CONNECTIONS_KEY = 'agenty-mobile-connections-v1';
-export const defaults = { theme: 'system', saveHistory: false };
+export const defaults = { theme: 'system', saveHistory: true };
 function read(key, store) { try { const v = JSON.parse(store.getItem(key)); return v && typeof v === 'object' ? v : {}; } catch { return {}; } }
 const text = v => typeof v === 'string' ? v : '';
 
+// Bản cũ tự ghi saveHistory: false mỗi lần lưu cài đặt, nên chỉ tin giá trị đi kèm historyChosen.
+export function historyWasOff(store = localStorage) { const value = read(KEY, store); return value.saveHistory === false && value.historyChosen !== true; }
 export function loadPreferences(store = localStorage) {
   const value = read(KEY, store);
-  return { theme: ['system', 'light', 'dark'].includes(value.theme) ? value.theme : 'system', saveHistory: value.saveHistory === true };
+  return { theme: ['system', 'light', 'dark'].includes(value.theme) ? value.theme : 'system', saveHistory: value.historyChosen !== true || value.saveHistory === true };
 }
 export function savePreferences(value, store = localStorage) {
   // Giữ endpoint/model của bản cũ trong mục này cho tới khi kết nối được lưu theo dạng mới.
-  store.setItem(KEY, JSON.stringify({ ...read(KEY, store), theme: value.theme, saveHistory: value.saveHistory === true }));
+  store.setItem(KEY, JSON.stringify({ ...read(KEY, store), theme: value.theme, saveHistory: value.saveHistory === true, historyChosen: true }));
 }
 
 // { provider: id đang dùng, items: { [id]: { key, model, endpoint (chỉ 'custom') } } }

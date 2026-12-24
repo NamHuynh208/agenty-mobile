@@ -1,9 +1,9 @@
 {
   "version": "0.1.0",
   "target": "https://agenty.namprojects.site",
-  "fileCount": 25,
-  "zipBytes": 1562489,
-  "sha256": "e2259705b97305f734f7e9c121cbb885c19dad6f148bc9fc73b502c80b7df81e",
+  "fileCount": 28,
+  "zipBytes": 1759742,
+  "sha256": "378e43405407fa250664b59c25bb81774b855446ea80891442ae1786af404d11",
   "containsAPIKey": false,
   "deployed": true,
   "verifiedAt": "2026-12-24",
@@ -12,7 +12,7 @@
     "HTTPS 200",
     "service worker updated",
     "security headers present",
-    "settings carried over from the previous version",
+    "fonts, icons and assets match the build",
     "/demo edits a sample file"
   ]
 }

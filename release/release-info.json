@@ -2,8 +2,8 @@
   "version": "0.1.0",
   "target": "https://agenty.namprojects.site",
   "fileCount": 31,
-  "zipBytes": 1847014,
-  "sha256": "0400ab0abcc00613c549768c320f12cb7d59f3b82c34fac6d8aa8d096a7cfb68",
+  "zipBytes": 1847106,
+  "sha256": "21d75da4bae02f25a8fb5f387a48e9a6e72089b66f99ca18aaee9ab507cc568a",
   "containsAPIKey": false,
   "deployed": true,
   "verifiedAt": "2026-12-24",
@@ -12,7 +12,7 @@
     "HTTPS 200",
     "missing files return 404",
     "service worker works offline",
-    "security headers present",
+    "chat history survives a reload",
     "fonts, icons and assets match the build",
     "/demo edits a sample file"
   ]

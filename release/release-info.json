@@ -1,12 +1,18 @@
 {
   "version": "0.1.0",
   "target": "https://agenty.namprojects.site",
-  "fileCount": 20,
-  "zipBytes": 1554400,
-  "sha256": "3618a82a9d38d73267e81c91346ea62d7cc7ce5a6d157d98f71f38eaaf4afe75",
+  "fileCount": 25,
+  "zipBytes": 1562489,
+  "sha256": "e2259705b97305f734f7e9c121cbb885c19dad6f148bc9fc73b502c80b7df81e",
   "containsAPIKey": false,
   "deployed": true,
-  "verifiedAt": "2026-10-30",
+  "verifiedAt": "2026-12-24",
   "deploymentTarget": "https://agenty.namprojects.site",
-  "checks": ["Cloudflare Pages custom domain Active", "SSL enabled", "HTTPS 200", "PWA manifest 200", "service worker 200", "security headers present"]
+  "checks": [
+    "HTTPS 200",
+    "service worker updated",
+    "security headers present",
+    "settings carried over from the previous version",
+    "/demo edits a sample file"
+  ]
 }

@@ -45,7 +45,7 @@ test('Word upload, manual edit and download original retained', async ({ page })
   await expect(page.locator('.block')).toContainText(['Báo cáo', 'Nguyễn Văn Bình', '1234.56']);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Tải bản hiện tại', exact: true }).click();
-  expect((await download).suggestedFilename()).toContain('đã sửa');
+  expect((await download).suggestedFilename()).toMatch(/đã[ _]sửa/); // WebKit on Linux turns spaces into underscores
   await page.screenshot({ path: `.impeccable/review/${test.info().project.name}-word.png`, fullPage: true });
 });
 test('AI editing requires consent, offers diff, only changes after approval', async ({ page }) => {

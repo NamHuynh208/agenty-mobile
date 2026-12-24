@@ -2,52 +2,63 @@
 name: Agenty Mobile
 description: iPhone-first chat workspace for private-endpoint AI and reviewed document edits.
 colors:
-  bg: "#fff"
+  bg: "#faf9f9"
   surface: "#fff"
-  container: "#f0f4fa"
-  soft: "#dfe8fb"
-  text: "#1c1e22"
-  muted: "#565c66"
-  line: "#cfd6e1"
-  accent: "#245bca"
+  container: "#f1efef"
+  soft: "#dcedfd"
+  text: "#1f1f1f"
+  muted: "#5b5e62"
+  line: "#d8d6d6"
+  accent: "#1f55c4"
   on-accent: "#fff"
+  fill: "#a2d4ff"
+  on-fill: "#0a1a2c"
+  glow: "#bfe1ff"
+  glow-2: "#dcebfb"
   warn-bg: "#fff4d7"
   warn-text: "#6f4d08"
   err-bg: "#fff0ef"
   err-text: "#a32626"
-  dark-bg: "#131417"
-  dark-surface: "#1b1d21"
-  dark-container: "#212429"
-  dark-soft: "#2b3850"
-  dark-text: "#e5e7eb"
-  dark-muted: "#b6bcc6"
-  dark-line: "#454b55"
-  dark-accent: "#a8c8ff"
-  dark-on-accent: "#102341"
+  dark-bg: "#0f0f0f"
+  dark-surface: "#1e1f20"
+  dark-container: "#1c1c1d"
+  dark-soft: "#233056"
+  dark-text: "#e6e6e6"
+  dark-muted: "#adb0b3"
+  dark-line: "#45474a"
+  dark-accent: "#a8c7fa"
+  dark-on-accent: "#0c2350"
+  dark-fill: "#21409f"
+  dark-on-fill: "#eef1ff"
+  dark-glow: "#1d3080cc"
+  dark-glow-2: "#251d5a99"
   dark-warn-bg: "#392d16"
   dark-warn-text: "#f2d38b"
   dark-err-bg: "#3b2329"
   dark-err-text: "#ffb7b2"
 typography:
   welcome:
-    fontSize: "clamp(1.7rem, 7.4vw, 2.5rem)"
-    fontWeight: 500
+    fontSize: "clamp(1.75rem, 8.2vw, 2.25rem)"
+    fontWeight: 300
     lineHeight: 1.25
   headline:
     fontSize: "1.75rem"
-    fontWeight: 500
+    fontWeight: 350
     lineHeight: 1.25
   title:
-    fontSize: "1.2rem"
-    fontWeight: 600
+    fontSize: "1.15rem"
+    fontWeight: 500
     lineHeight: 1.3
   body:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    fontFamily: 'Jakarta (Plus Jakarta Sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
     fontSize: "16px"
     lineHeight: 1.5
+  message:
+    fontSize: "1.03rem"
+    lineHeight: 1.55
   button:
     fontSize: "0.94rem"
-    fontWeight: 600
+    fontWeight: 500
   field:
     fontSize: "1rem"
     lineHeight: 1.4
@@ -57,9 +68,10 @@ typography:
 rounded:
   field: "14px"
   notice: "16px"
-  block: "18px"
-  card: "24px"
-  composer: "28px"
+  block: "20px"
+  menu: "24px"
+  card: "28px"
+  composer: "32px"
   pill: "99px"
 ---
 
@@ -67,15 +79,16 @@ rounded:
 
 ## Overview
 
-A quiet chat screen in the style of current mobile AI assistants, the Gemini app in particular: white canvas, a two-line greeting, pill suggestions, one large rounded composer and a side drawer. Only the style is borrowed. The name, the navy "A" icon, the cobalt accent and the greeting gradient belong to Agenty; no Google or Gemini logo, name or asset is used in the interface, apart from "Google Gemini" as an entry in the provider list.
+A quiet chat screen modelled on the current Gemini web app: near-white or near-black canvas, a soft blue glow behind the start screen, one thin centred headline, a one-row pill composer and plain suggestion rows. Only the style is borrowed. The name, the logo and the typeface (Plus Jakarta Sans, SIL Open Font License, served from `public/fonts`) are not Google's; "Google Gemini" appears only as an entry in the provider list.
 
 It is a web PWA, not a native iOS interface. Source of truth: `src/style.css` and `src/app.js` (redesign of 2026-12-24). `.impeccable/design.json` and the surface brief still describe the earlier navy-header look.
 
 ## Colors
 
-- `accent` marks primary actions, links, icons in suggestions, caret and focus. `on-accent` is its foreground.
-- `container` fills pills, cards, user messages and read-only fields. `soft` marks the selected destination, the "Sau" side of a review and the demo bar.
-- The greeting word uses `--hello`, a cobalt → violet → plum gradient (lighter in dark mode) with `accent` as fallback. It appears nowhere else.
+- `fill`/`on-fill` are for primary buttons and send. `accent` is for links, caret, focus and small highlights.
+- `surface` is the composer, side rail, cards, dialogs and menus. `container` fills user messages, attached files, code and read-only fields. `soft` marks the "Sau" side of a review.
+- Secondary buttons, hover and the selected destination are a 7–8% mix of the text color, so they work on any surface.
+- `glow` and `glow-2` are used only behind the start screen (`.stage:has(.home)`): from the bottom edge on phones, behind the composer on larger screens.
 - Warning and error pairs stay separate from the accent. File badges keep fixed colors: XLSX green, PPTX rust, PDF red, DOCX `soft`/`accent`.
 - Every `dark-*` value maps to the same CSS variable in dark mode. Theme is `system`, `light` or `dark`; `theme-color` follows the live `--bg`.
 
@@ -86,24 +99,27 @@ It is a web PWA, not a native iOS interface. Source of truth: `src/style.css` an
 - `#app` is a fixed shell as tall as the visible screen; only `main` scrolls. The composer area is sticky at the bottom of `main`, capped at its height.
 - **On-screen keyboard:** iOS does not resize the page, so `fitKeyboard()` in `src/app.js` reads `visualViewport` and sets `--visible-height` and `--visible-top` while the keyboard is open. Pinch zoom is left alone.
 - **Safe areas:** the header, side gutters, drawer, composer, panels and dialogs add `env(safe-area-inset-*)`.
-- Content is at most 760px wide.
-- **From 1000px:** the drawer becomes a permanent 264px rail and the menu button disappears.
+- Content is at most 720px wide.
+- **Start screen:** on phones the composer stays at the bottom with suggestions above it; from 700×600px headline, composer and suggestions form one centred group. Suggestions hide while the keyboard is open.
+- **From 1000px:** the drawer becomes a permanent 288px rail with "Cuộc trò chuyện mới" on top, the header disappears and the model button moves into the composer.
 - **From 700px:** dialogs are centered boxes; below that they are bottom sheets.
 - **Height up to 500px (landscape phone):** helper lines around the composer are hidden so the send button stays visible.
 
 ## Components
 
-- **Header:** menu, connection button (model name, or "Thêm API"; opens settings) and new chat. A model name there means a key is saved, not that the connection was tested.
-- **Drawer / rail:** Trợ lý, Tài liệu, Cài đặt. The drawer is a native modal `dialog`, so focus, Esc and tap-outside work. The current item has `aria-current=page`.
-- **Composer:** attached file card, auto-growing prompt, then a tool row with attach, "Đề xuất chỉnh sửa" and send or stop. Send is muted while the prompt is empty.
-- **Messages:** user text in a right-aligned bubble; replies are plain text on the canvas with the Agenty icon. The question shows at once with a waiting line; if the request fails or is stopped the text returns to the composer.
+- **Header:** menu, connection button (model name, or "Thêm API") and new chat. The connection button lists the providers that have a saved key, plus settings; with no saved key it goes straight to settings. Switching clears the consent and any open proposal. A model name there means a key is saved, not that the connection was tested.
+- **Logo:** `public/icon.svg`, a white check mark whose long stroke becomes the left leg of an "A", with a pale-blue right leg on a glowing blue tile. The PNG icons are rendered from it; the Apple and 512px versions fill the whole square.
+- **Drawer / rail:** Trợ lý, Tài liệu, and Cài đặt at the bottom. The drawer is a native modal `dialog`, so focus, Esc and tap-outside work. The current item has `aria-current=page`.
+- **Composer:** one row (add, prompt, model, send). `growPrompt()` adds `.tall` when the text needs a second line or a file is attached; then the text sits above the buttons. Send is quiet while the prompt is empty.
+- **Menu:** `openMenu()` fills the `#menu` dialog and places it next to the button. Used by the add button (open a file, create Word/Excel/PowerPoint/PDF) and the connection button.
+- **Messages:** user text in a right-aligned bubble, shown exactly as typed. Replies sit directly on the canvas; `src/markdown.js` turns headings, bold, lists, tables and code into elements, never into HTML, with a copy button below. The question shows at once with three dots; if the request fails or is stopped the text returns to the composer.
 - **Feedback:** one polite status region, sticky at the top of the content, with a close button.
 - **Consent:** states how many items go to which address. Changing file, scope, provider or key clears it.
 - **Before/after review:** each change shows labelled **Trước** and **Sau** blocks. A proposal is not an edit until it is applied, and an applied edit is not a saved file.
 - **Provider form:** a provider fills in a read-only address; "Khác" makes it editable. The form says that keys are stored unencrypted on this device and has a button that erases all of them.
 - **Demo bar:** only on `/demo`; says that the AI is simulated and opens the sample files.
 
-Touch targets are at least 44px. Focus uses a 3px accent outline. Hover styles apply only with `hover: hover`. Motion (drawer slide, message rise, breathing icon while waiting) runs only with `prefers-reduced-motion: no-preference`.
+Touch targets are at least 44px. Focus uses a 3px accent outline. Hover styles apply only with `hover: hover`. On a mouse-driven desktop the rail rows are 36px. Motion (drawer slide, menu, message rise, waiting dots) runs only with `prefers-reduced-motion: no-preference`.
 
 ## Do's and Don'ts
 

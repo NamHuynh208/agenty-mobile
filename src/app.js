@@ -3,6 +3,7 @@ import { LIMITS, documentContext, validateChanges, createWord, createSpreadsheet
 import { chat, listModels, normalizeEndpoint, parseProposal, CHAT_SYSTEM, EDIT_SYSTEM } from './api.js';
 import { loadPreferences, savePreferences, loadHistory, saveHistory, loadConnections, saveConnections, connectionFor, withConnection, withoutKeys, CONNECTIONS_KEY } from './storage.js';
 import { PROVIDERS, providerById } from './providers.js';
+import { parseMarkdown, parseInline } from './markdown.js';
 
 const $ = s => document.querySelector(s);
 const h = (tag, attrs = {}, ...children) => {
@@ -17,10 +18,10 @@ const h = (tag, attrs = {}, ...children) => {
   for (const c of children.flat()) if (c !== null && c !== undefined) el.append(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
   return el;
 };
-const paths = { menu: 'M4 7h16M4 12h16M4 17h10', down: 'm7 10 5 5 5-5', chat: 'M21 11a8 8 0 0 1-8 8H7l-5 3 2-6a8 8 0 1 1 17-5Z', file: 'M14 2H5v20h14V7Zm0 0v5h5M8 12h8M8 16h6', settings: 'M4 8h8m4 0h4M4 16h4m4 0h8M14 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm-4 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z', attach: 'm8 12 6-6a4 4 0 0 1 6 6l-9 9a6 6 0 0 1-8-8l9-9m-6 11 9-9', send: 'm12 20 0-16m-6 6 6-6 6 6', stop: 'M6 6h12v12H6z', plus: 'M12 5v14M5 12h14', close: 'm6 6 12 12M18 6 6 18', arrow: 'm9 5 7 7-7 7', check: 'm5 12 4 4L19 6', download: 'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4', shield: 'm12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6Z', edit: 'm4 16 12-12 4 4L8 20H4Z', moon: 'M20 15a8 8 0 0 1-11-11A9 9 0 1 0 20 15Z' };
+const paths = { menu: 'M4 9h16M4 15h16', down: 'm7 10 5 5 5-5', newchat: 'M12 4H9a5 5 0 0 0-5 5v6a5 5 0 0 0 5 5h6a5 5 0 0 0 5-5v-3M9 15l.8-3.3 8-8 2.5 2.5-8 8Z', copy: 'M11 8h6a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3ZM16 4.5A3 3 0 0 0 13.5 3H7a3 3 0 0 0-3 3v8a3 3 0 0 0 1.5 2.5', table: 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM4 10h16M10 10v10', slides: 'M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM9 21h6M12 17v4', chat: 'M21 11a8 8 0 0 1-8 8H7l-5 3 2-6a8 8 0 1 1 17-5Z', file: 'M13 3H8a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V9ZM13 3v3a3 3 0 0 0 3 3h3M9 13h6M9 17h4', settings: 'M4 8h8m4 0h4M4 16h4m4 0h8M14 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm-4 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z', attach: 'm8 12 6-6a4 4 0 0 1 6 6l-9 9a6 6 0 0 1-8-8l9-9m-6 11 9-9', send: 'm12 20 0-16m-6 6 6-6 6 6', stop: 'M6 6h12v12H6z', plus: 'M12 5v14M5 12h14', close: 'm6 6 12 12M18 6 6 18', arrow: 'm9 5 7 7-7 7', check: 'm5 12 4 4L19 6', download: 'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4', shield: 'm12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6Z', edit: 'm4 16 12-12 4 4L8 20H4Z', blank: 'M0 0', moon: 'M20 15a8 8 0 0 1-11-11A9 9 0 1 0 20 15Z' };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.7', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
   const p = document.createElementNS(svg.namespaceURI, 'path'); p.setAttribute('d', paths[name] || paths.file); svg.append(p); return svg;
 }
 const button = (text, action, cls = 'button', iconName) => h('button', { type: 'button', className: cls, onClick: action }, iconName ? icon(iconName) : null, text);
@@ -44,24 +45,52 @@ const mainNav = () => h('nav', { className: 'main-nav', 'aria-label': 'Điều h
 
 $('#app').append(
   h('a', { href: '#content', className: 'skip-link' }, 'Đến nội dung'),
-  h('aside', { className: 'rail' }, brand(), mainNav()),
+  h('aside', { className: 'rail' }, brand(), h('button', { type: 'button', className: 'rail-new', onClick: newChat }, icon('newchat'), 'Cuộc trò chuyện mới'), mainNav()),
   h('div', { className: 'stage' },
-    h('header', { className: 'app-header' }, iconButton('menu', 'Mở menu', () => $('#drawer').showModal()), h('button', { id: 'api-status', type: 'button', className: 'status-button', onClick: () => switchTab('settings') }), iconButton('edit', 'Cuộc trò chuyện mới', newChat)),
+    h('header', { className: 'app-header' }, iconButton('menu', 'Mở menu', () => openDialog($('#drawer'))), h('button', { id: 'api-status', type: 'button', className: 'status-button', 'aria-haspopup': 'dialog', onClick: e => pickConnection(e.currentTarget) }), iconButton('newchat', 'Cuộc trò chuyện mới', newChat)),
     h('main', { id: 'content', tabindex: '-1' }, h('div', { id: 'feedback', role: 'status', 'aria-live': 'polite' }), h('section', { id: 'panel' }))),
   h('dialog', { id: 'drawer', 'aria-label': 'Menu', onClick: e => { if (e.target === e.currentTarget) e.currentTarget.close(); } }, h('div', { className: 'drawer-body' }, h('div', { className: 'drawer-head' }, brand(), iconButton('close', 'Đóng menu', () => $('#drawer').close())), mainNav())),
   h('input', { id: 'file-input', type: 'file', accept: '.docx,.xlsx,.pptx,.pdf', hidden: '', onChange: async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) await openFile(f); } }),
   h('dialog', { id: 'editor-dialog' }),
+  h('dialog', { id: 'menu', 'aria-label': 'Lựa chọn', onClick: e => { if (e.target === e.currentTarget) e.currentTarget.close(); } }),
 );
 theme();
+function modelLabel() { const { key, model } = config(); return key ? model || 'Chọn model' : 'Thêm API'; }
+// Tiêu điểm đặt vào cả hộp, để Safari không vẽ viền quanh mục đầu khi mở bằng tay.
+function openDialog(d) { d.tabIndex = -1; d.showModal(); d.focus(); }
+// Menu bật ra cạnh nút vừa bấm; phần tử null là vạch ngăn.
+function openMenu(anchor, items) {
+  const d = $('#menu'), a = anchor.getBoundingClientRect();
+  d.replaceChildren(...items.map(i => i ? h('button', { type: 'button', ...(i.current ? { 'aria-current': 'true' } : {}), onClick: () => { d.close(); i.action(); } }, icon(i.icon), h('span', {}, i.label, i.note ? h('small', {}, i.note) : null)) : h('hr')));
+  openDialog(d);
+  const below = a.bottom + 8, fits = below + d.offsetHeight <= innerHeight - 8;
+  d.style.left = Math.max(8, Math.min(a.left, innerWidth - d.offsetWidth - 8)) + 'px';
+  d.style.top = Math.max(8, fits ? below : a.top - d.offsetHeight - 8) + 'px';
+}
+function pickConnection(anchor) {
+  const saved = PROVIDERS.filter(p => connectionFor(state.connections, p.id).key);
+  if (!saved.length) return switchTab('settings');
+  openMenu(anchor, [...saved.map(p => { const current = p.id === state.connections.provider; return { icon: current ? 'check' : 'blank', current, label: connectionFor(state.connections, p.id).model || 'Chưa chọn model', note: p.name, action: () => useConnection(p.id) }; }), null, { icon: 'settings', label: 'Cài đặt kết nối', action: () => switchTab('settings') }]);
+}
+function useConnection(id) {
+  if (state.busy) return flash('Chờ thao tác hiện tại xong hoặc bấm Dừng trước khi đổi kết nối.', true);
+  if (id === state.connections.provider) return;
+  state.connections = { ...state.connections, provider: id }; state.consent = false; state.proposal = null; render();
+  try { saveConnections(state.connections); } catch { flash('Đã đổi kết nối, nhưng trình duyệt không cho lưu lựa chọn này cho lần sau.', true); }
+}
 function updateHeader() {
-  const { key, model, provider } = config(), label = key ? model || 'Chọn model' : 'Thêm API';
-  $('#api-status').replaceChildren(h('strong', {}, 'Agenty'), h('span', {}, label), icon('down'));
-  $('#api-status').setAttribute('aria-label', `Agenty ${label}${key ? ', ' + providerById(provider).name : ''}. Mở cài đặt kết nối`);
+  $('#api-status').replaceChildren(h('strong', {}, 'Agenty'), h('span', {}, modelLabel()), icon('down'));
+  $('#api-status').setAttribute('aria-label', `Agenty ${modelLabel()}. Đổi kết nối AI`);
   document.querySelectorAll('[data-tab]').forEach(b => { b.setAttribute('aria-current', b.dataset.tab === state.tab ? 'page' : 'false'); });
 }
 function switchTab(tab) { state.tab = tab; clearFeedback(); render(); $('#content').scrollTop = 0; if (tab === 'chat') showLatest(); }
 function showLatest() { ($('.proposal') || [...document.querySelectorAll('.message.user')].at(-1))?.scrollIntoView({ block: 'start' }); }
-function growPrompt(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+// Một dòng thì ô nhập là một hàng; dài hơn hoặc có file thì chữ nằm trên, nút nằm dưới.
+function growPrompt(el) {
+  const box = el.closest('.composer'); box.classList.remove('tall'); el.style.height = 'auto';
+  box.classList.toggle('tall', !!state.document || el.scrollHeight > 56);
+  el.style.height = el.scrollHeight + 'px';
+}
 function render() {
   updateHeader();
   $('#panel').replaceChildren(state.tab === 'chat' ? chatPanel() : state.tab === 'docs' ? documentPanel() : settingsPanel());
@@ -100,28 +129,38 @@ function contextForAI() {
   const doc = state.selection.size ? { ...state.document, blocks: state.document.blocks.filter(b => state.selection.has(b.id)) } : state.document;
   return documentContext(doc);
 }
+const inline = text => parseInline(text).map(p => p.type === 'text' ? p.text : h(p.type, {}, p.text));
+function richText(text) {
+  return parseMarkdown(text).map(b => b.type === 'heading' ? h('h2', {}, inline(b.text)) : b.type === 'rule' ? h('hr') : b.type === 'code' ? h('pre', { className: 'code' }, b.text)
+    : b.type === 'table' ? h('div', { className: 'table', tabindex: '0', role: 'group', 'aria-label': 'Bảng, cuộn ngang được' }, h('table', {}, ...b.rows.map((row, i) => h('tr', {}, ...row.map(c => h(i ? 'td' : 'th', {}, inline(c)))))))
+    : b.items ? h(b.type, { ...(b.type === 'ol' ? { start: String(b.start) } : {}), ...(b.sub ? { className: 'sub' } : {}) }, ...b.items.map(t => h('li', {}, inline(t)))) : h('p', {}, inline(b.text)));
+}
+const KINDS = [['docx', 'Word', 'file'], ['xlsx', 'Excel', 'table'], ['pptx', 'PowerPoint', 'slides'], ['pdf', 'PDF', 'file']];
 function chatPanel() {
-  const panel = h('div', { className: 'chat-panel' });
-  if (!state.messages.length && !state.asked && !state.proposal) {
-    panel.append(h('div', { className: 'welcome' }, h('h1', {}, h('span', { className: 'hello' }, 'Xin chào'), 'Bạn cần hoàn thành việc gì hôm nay?'), h('p', {}, 'Soạn nội dung, mở tài liệu và duyệt thay đổi trước khi lưu.'), h('div', { className: 'suggestions' },
-      button('Soạn một báo cáo Word', () => { state.tab = 'docs'; render(); showCreate('docx'); }, 'suggestion', 'edit'),
-      button('Tóm tắt file đính kèm', () => { state.draft = 'Tóm tắt tài liệu này, nêu rõ phạm vi đã đọc và thông tin còn thiếu.'; if (!state.document) pickFile(); render(); }, 'suggestion', 'file'),
-      button('Chỉnh dữ liệu bảng tính', () => { state.draft = 'Kiểm tra các ô được chọn và đề xuất chỉnh sửa. Không tự thêm số liệu.'; if (!state.document) pickFile(); render(); }, 'suggestion', 'check')),
-      !config().key ? h('p', { className: 'welcome-hint' }, 'Bắt đầu bằng API riêng trong ', button('Cài đặt', () => switchTab('settings'), 'text-button'), '.') : null));
-  }
+  const home = !state.messages.length && !state.asked && !state.proposal, panel = h('div', { className: `chat-panel${home ? ' home' : ''}` });
+  if (home) panel.append(h('h1', { className: 'hello' }, 'Bạn cần hoàn thành việc gì hôm nay?'));
   const messages = h('div', { className: 'messages', 'aria-label': 'Nội dung trò chuyện' });
-  for (const m of [...state.messages, ...(state.asked ? [{ role: 'user', content: state.asked }] : [])]) messages.append(h('article', { className: `message ${m.role}` }, h('div', { className: 'message-label' }, m.role === 'user' ? 'Bạn' : h('img', { src: './icon.svg', alt: '', width: '24', height: '24' }), m.role === 'user' ? null : 'Agenty'), h('div', { className: 'message-text' }, m.content), m.role === 'assistant' ? button('Sao chép', async () => { try { await navigator.clipboard.writeText(m.content); flash('Đã sao chép.'); } catch { flash('Không có quyền clipboard. Nhấn giữ nội dung để sao chép.', true); } }, 'text-button') : null));
-  if (state.asked) messages.append(h('p', { className: 'thinking' }, h('img', { src: './icon.svg', alt: '', width: '24', height: '24' }), h('span', {}, state.busy)));
+  for (const m of [...state.messages, ...(state.asked ? [{ role: 'user', content: state.asked }] : [])]) {
+    const own = m.role === 'user';
+    messages.append(h('article', { className: `message ${m.role}` }, h('div', { className: 'message-label' }, own ? 'Bạn' : 'Agenty'), h('div', { className: 'message-text' }, own ? m.content : richText(m.content)), own ? null : h('div', { className: 'message-actions' }, iconButton('copy', 'Sao chép', async () => { try { await navigator.clipboard.writeText(m.content); flash('Đã sao chép.'); } catch { flash('Không có quyền clipboard. Nhấn giữ nội dung để sao chép.', true); } }))));
+  }
+  if (state.asked) messages.append(h('p', { className: 'thinking' }, h('span', { className: 'dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('span', {}, state.busy)));
   if (messages.children.length) panel.append(messages);
   if (state.proposal) panel.append(proposalPanel());
   panel.append(h('div', { className: 'composer-area' }, state.busy && !state.asked ? notice(state.busy) : null, consentControl(),
     h('form', { className: 'composer', onSubmit: e => { e.preventDefault(); sendChat(false); } },
       fileBadge(),
       h('textarea', { id: 'prompt', rows: '1', placeholder: state.asked ? 'Agenty đang trả lời…' : 'Hỏi Agenty', 'aria-label': 'Yêu cầu cho trợ lý', maxlength: '12000', value: state.asked ? '' : state.draft, ...(state.asked ? { readonly: '' } : {}), onInput: e => { state.draft = e.target.value; growPrompt(e.target); } }),
-      h('div', { className: 'composer-tools' }, iconButton('plus', 'Đính kèm tài liệu', pickFile),
-        state.document && state.document.kind !== 'pdf' ? h('button', { type: 'button', className: 'chip', 'aria-label': 'Đề xuất chỉnh sửa file bằng AI', onClick: () => sendChat(true) }, icon('edit'), 'Đề xuất chỉnh sửa') : null,
-        state.busy && state.controller ? h('button', { type: 'button', className: 'send-button stop', 'aria-label': 'Dừng yêu cầu API', onClick: () => state.controller.abort() }, icon('stop')) : h('button', { type: 'submit', className: 'send-button', 'aria-label': 'Gửi tin nhắn', ...(state.busy ? { disabled: '' } : {}) }, icon('send')))),
+      h('button', { type: 'button', className: 'icon-button add-button', 'aria-label': 'Thêm file hoặc tạo tài liệu', title: 'Thêm file hoặc tạo tài liệu', 'aria-haspopup': 'dialog', onClick: e => openMenu(e.currentTarget, [{ icon: 'attach', label: 'Mở file từ máy', action: pickFile }, null, ...KINDS.map(([kind, label, glyph]) => ({ icon: glyph, label: `Tạo file ${label}`, action: () => showCreate(kind) }))]) }, icon('plus')),
+      state.document && state.document.kind !== 'pdf' ? h('button', { type: 'button', className: 'chip', 'aria-label': 'Đề xuất chỉnh sửa file bằng AI', onClick: () => sendChat(true) }, icon('edit'), 'Đề xuất chỉnh sửa') : null,
+      h('button', { type: 'button', className: 'model-button', 'aria-haspopup': 'dialog', 'aria-label': `${modelLabel()}. Đổi kết nối AI`, onClick: e => pickConnection(e.currentTarget) }, h('span', {}, modelLabel()), icon('down')),
+      state.busy && state.controller ? h('button', { type: 'button', className: 'send-button stop', 'aria-label': 'Dừng yêu cầu API', onClick: () => state.controller.abort() }, icon('stop')) : h('button', { type: 'submit', className: 'send-button', 'aria-label': 'Gửi tin nhắn', ...(state.busy ? { disabled: '' } : {}) }, icon('send'))),
     h('small', { className: 'privacy-line' }, 'Không có server xử lý file. AI có thể sai; kiểm tra trước khi dùng.')));
+  if (home) panel.append(h('div', { className: 'suggestions' },
+    button('Soạn một báo cáo Word', () => showCreate('docx'), 'suggestion', 'edit'),
+    button('Tóm tắt file đính kèm', () => { state.draft = 'Tóm tắt tài liệu này, nêu rõ phạm vi đã đọc và thông tin còn thiếu.'; if (!state.document) pickFile(); render(); }, 'suggestion', 'file'),
+    button('Chỉnh dữ liệu bảng tính', () => { state.draft = 'Kiểm tra các ô được chọn và đề xuất chỉnh sửa. Không tự thêm số liệu.'; if (!state.document) pickFile(); render(); }, 'suggestion', 'table'),
+    config().key ? null : button('Kết nối AI bằng khoá API của bạn', () => switchTab('settings'), 'suggestion', 'settings')));
   return panel;
 }
 function proposalPanel() {
@@ -183,7 +222,7 @@ function documentPanel() {
     queueMicrotask(renderBlockList);
     panel.append(h('div', { className: 'action-row' }, button('Dùng các mục chọn với AI', () => { state.consent = false; switchTab('chat'); }, 'button secondary', 'chat'), button('Bỏ chọn', () => { state.selection.clear(); state.consent = false; renderBlockList(); }, 'text-button')));
   }
-  panel.append(h('section', { className: 'create-section' }, h('h2', {}, 'Tạo tài liệu mới'), h('div', { className: 'create-options' }, ...[['docx', 'Word'], ['xlsx', 'Excel'], ['pptx', 'PowerPoint'], ['pdf', 'PDF']].map(([kind, label]) => button(label, () => showCreate(kind), 'button secondary'))), h('small', {}, 'Mẫu đơn giản, chỉnh nội dung được. Không có chức năng Office nâng cao hoặc OCR.')));
+  panel.append(h('section', { className: 'create-section' }, h('h2', {}, 'Tạo tài liệu mới'), h('div', { className: 'create-options' }, ...KINDS.map(([kind, label, glyph]) => button(label, () => showCreate(kind), 'button secondary', glyph))), h('small', {}, 'Mẫu đơn giản, chỉnh nội dung được. Không có chức năng Office nâng cao hoặc OCR.')));
   return panel;
 }
 function renderBlockList() {
@@ -200,7 +239,7 @@ function renderBlockList() {
 function modal(title, content) {
   const d = $('#editor-dialog');
   d.replaceChildren(h('div', { className: 'dialog-heading' }, h('h2', {}, title), iconButton('close', 'Đóng hộp thoại', () => d.close())), content);
-  if (!d.open) d.showModal(); return d;
+  if (!d.open) openDialog(d); return d;
 }
 function editBlock(b) {
   const field = h('textarea', { rows: '7', value: b.text, maxlength: '20000', 'aria-label': 'Nội dung mới' });

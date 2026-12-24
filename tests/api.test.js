@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { normalizeEndpoint, parseProposal, chat, listModels, redact } from '../src/api.js';
 import { savePreferences, loadPreferences, saveHistory, loadHistory, loadConnections, saveConnections, connectionFor, withConnection, withoutKeys } from '../src/storage.js';
 import { PROVIDERS, providerForEndpoint } from '../src/providers.js';
+import { parseMarkdown, parseInline } from '../src/markdown.js';
 
 test('API HTTPS normalization and unsafe URLs', () => {
   assert.equal(normalizeEndpoint('https://example.com'), 'https://example.com/v1');
@@ -83,4 +84,14 @@ test('Broken or unknown saved connections fall back safely', () => {
     s.setItem('agenty-mobile-connections-v1', bad);
     assert.deepEqual(connectionFor(loadConnections(s)), { provider: 'openai', endpoint: 'https://api.openai.com/v1', key: '', model: '' });
   }
+});
+test('answers in Markdown are split into blocks, anything else stays text', () => {
+  const blocks = parseMarkdown('## Tuần 50\nMở đầu\ntiếp\n\n1. Một\n2. Hai\n  - phụ\n\n| A | B |\n|---|:-:|\n| 1 | 2 |\n\n```js\n**x**\n```\n---\n2024. năm\n<b>thô</b>');
+  assert.deepEqual(blocks.map(b => b.type), ['heading', 'text', 'ol', 'ul', 'table', 'code', 'rule', 'ol']);
+  assert.equal(blocks[1].text, 'Mở đầu\ntiếp');
+  assert.deepEqual(blocks[2].items, ['Một', 'Hai']); assert.equal(blocks[3].sub, true);
+  assert.deepEqual(blocks[4].rows, [['A', 'B'], ['1', '2']]); assert.equal(blocks[5].text, '**x**');
+  assert.equal(blocks[7].start, 2024); assert.deepEqual(blocks[7].items, ['năm\n<b>thô</b>']);
+  assert.deepEqual(parseMarkdown('```\nchưa đóng'), [{ type: 'code', text: 'chưa đóng' }]);
+  assert.deepEqual(parseInline('a **b c** `**d**` 2 ** 3 ** 4 *'), [{ type: 'text', text: 'a ' }, { type: 'strong', text: 'b c' }, { type: 'text', text: ' ' }, { type: 'code', text: '**d**' }, { type: 'text', text: ' 2 ** 3 ** 4 *' }]);
 });

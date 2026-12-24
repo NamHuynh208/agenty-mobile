@@ -123,3 +123,28 @@ test('app shell shrinks above the on-screen keyboard', async ({ page }) => {
   expect(send.y + send.height).toBeLessThanOrEqual(page.viewportSize().height - 300);
   expect(await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize')); return document.querySelector('#app').offsetHeight === innerHeight; })).toBe(true);
 });
+test('connection menu switches between saved providers and sends only that key', async ({ page }) => {
+  const sent = await record(page);
+  await page.goto('/'); await open(page, 'Cài đặt');
+  await connect(page, 'openai', KEYS.openai); await connect(page, 'groq', KEYS.groq); await open(page, 'Trợ lý');
+  await page.locator('#api-status').click();
+  await expect(page.locator('#menu button[aria-current=true]')).toContainText('model-groq');
+  await page.locator('#menu').getByRole('button', { name: /model-openai/ }).click();
+  await expect(page.locator('#api-status')).toContainText('model-openai');
+  await ask(page, 'Xin chào'); expect(sent).toEqual([['api.openai.com', `Bearer ${KEYS.openai}`]]);
+  await page.reload(); await expect(page.locator('#api-status')).toContainText('model-openai');
+  await page.getByRole('button', { name: 'Thêm file hoặc tạo tài liệu', exact: true }).click();
+  await page.getByRole('button', { name: 'Tạo file Excel', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Tạo XLSX', exact: true })).toBeVisible();
+});
+test('formatted answers render as elements, never as HTML', async ({ page }) => {
+  await page.goto('/demo');
+  await page.evaluate(() => { window.fetch = async () => Response.json({ choices: [{ message: { content: '**Kết quả:** tốt\n\n- một\n- <img src=x onerror="window.evil=1">\n\n| A | B |\n|---|---|\n| 1 | 2 |' } }] }); });
+  await page.getByLabel('Yêu cầu cho trợ lý').fill('Dòng một\n**không đổi**');
+  await page.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click();
+  const answer = page.locator('.message.assistant');
+  await expect(answer.locator('strong')).toHaveText('Kết quả:'); await expect(answer.locator('li')).toHaveCount(2);
+  await expect(answer.locator('td')).toHaveText(['1', '2']); await expect(answer.locator('.message-text img')).toHaveCount(0);
+  await expect(page.locator('.message.user .message-text')).toHaveText('Dòng một\n**không đổi**');
+  expect(await page.evaluate(() => window.evil)).toBeUndefined();
+});

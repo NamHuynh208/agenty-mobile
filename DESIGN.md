@@ -39,22 +39,22 @@ colors:
 typography:
   welcome:
     fontSize: "clamp(1.75rem, 8.2vw, 2.25rem)"
-    fontWeight: 300
+    fontWeight: 320
     lineHeight: 1.25
   headline:
     fontSize: "1.75rem"
-    fontWeight: 350
-    lineHeight: 1.25
+    fontWeight: 320
+    lineHeight: 1.22
   title:
     fontSize: "1.15rem"
     fontWeight: 500
     lineHeight: 1.3
   body:
-    fontFamily: 'Jakarta (Plus Jakarta Sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    fontFamily: 'Google Sans Flex, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
     fontSize: "16px"
     lineHeight: 1.5
   message:
-    fontSize: "1.03rem"
+    fontSize: "1.0625rem"
     lineHeight: 1.55
   button:
     fontSize: "0.94rem"
@@ -79,7 +79,7 @@ rounded:
 
 ## Overview
 
-A quiet chat screen modelled on the current Gemini web app: near-white or near-black canvas, a soft blue glow behind the start screen, one thin centred headline, a one-row pill composer and plain suggestion rows. Only the style is borrowed. The name, the logo and the typeface (Plus Jakarta Sans, SIL Open Font License, served from `public/fonts`) are not Google's; "Google Gemini" appears only as an entry in the provider list.
+A quiet chat screen modelled on the current Gemini web app: near-white or near-black canvas, a soft blue glow behind the start screen, one thin centred headline, a one-row pill composer and plain suggestion rows. Only the style is borrowed. The typeface is Google Sans Flex, the open font Gemini uses (SIL Open Font License, served from `public/fonts`): width 92 for text, and a light rounded cut for `h1`. The name and the logo are not Google's; "Google Gemini" appears only as an entry in the provider list.
 
 It is a web PWA, not a native iOS interface. Source of truth: `src/style.css` and `src/app.js` (redesign of 2026-12-24). `.impeccable/design.json` and the surface brief still describe the earlier navy-header look.
 

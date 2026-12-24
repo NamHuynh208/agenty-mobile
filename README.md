@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/NamHuynh208/agenty-mobile/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NamHuynh208/agenty-mobile/actions/workflows/ci.yml)
 
-**Live demo:** https://agenty.namprojects.site/demo (sample files and a simulated AI, no key needed)
+**Live app:** https://agenty.namprojects.site (open it in Safari on an iPhone; you need your own API key)
 
-**The app:** https://agenty.namprojects.site (open it in Safari on an iPhone; you need your own API key)
+No key? Look around with [sample files and a simulated AI](https://agenty.namprojects.site/demo).
 
 **Agenty Mobile** is an iPhone-first AI assistant for editing Word, Excel, PowerPoint, and PDF files with your own API key.
 

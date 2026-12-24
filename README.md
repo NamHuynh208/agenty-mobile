@@ -85,7 +85,7 @@ If an endpoint works in the Windows app but blocks browser CORS, **this PWA cann
 
 - The app never uploads files to its static host and has no telemetry. When you use AI, only the extracted content, file name and warnings go to the endpoint you entered. The provider may store or process them under its own policy.
 - You must trust the host that serves the app: JavaScript on this origin can read the saved keys. Anyone who can unlock the device can use them too, so erase them on a shared device. HTTPS, CSP and avoiding CDNs lower the risk but **do not make the PWA a perfect secret store**.
-- History is off by default. If enabled, up to 30 messages are saved in localStorage without separate encryption and may contain sensitive data. Turn it off or clear it in Settings to remove the local copy. Files are not stored permanently in the app.
+- History is off by default. If enabled, the 30 most recent chats (last 30 messages each) are saved in localStorage without separate encryption and may contain sensitive data. Turn it off or clear it in Settings to remove the local copy. Files are not stored permanently in the app.
 - Edits stay in RAM until you download or share them. iOS may close the tab when memory is low, so save to Files often. Do not rely on beforeunload warnings to protect data on iOS.
 - The original is never overwritten. Office files with macros or digital signatures are rejected. Always reopen important files in Office and check them.
 - Scanned PDFs are not OCRed; pages with little or no text are listed instead of being reported as fully read.

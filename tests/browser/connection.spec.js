@@ -126,10 +126,11 @@ test('app shell shrinks above the on-screen keyboard', async ({ page }) => {
 test('connection menu switches between saved providers and sends only that key', async ({ page }) => {
   const sent = await record(page);
   await page.goto('/'); await open(page, 'Cài đặt');
-  await connect(page, 'openai', KEYS.openai); await connect(page, 'groq', KEYS.groq); await open(page, 'Trợ lý');
+  await connect(page, 'openai', KEYS.openai); await connect(page, 'groq', KEYS.groq); await open(page, 'Cuộc trò chuyện mới');
   await page.locator('#api-status').click();
   await expect(page.locator('#menu button[aria-current=true]')).toContainText('model-groq');
   await page.locator('#menu').getByRole('button', { name: /model-openai/ }).click();
+  expect(sent.splice(0)).toEqual([['api.groq.com', `Bearer ${KEYS.groq}`]]);
   await expect(page.locator('#api-status')).toContainText('model-openai');
   await ask(page, 'Xin chào'); expect(sent).toEqual([['api.openai.com', `Bearer ${KEYS.openai}`]]);
   await page.reload(); await expect(page.locator('#api-status')).toContainText('model-openai');
@@ -147,4 +148,34 @@ test('formatted answers render as elements, never as HTML', async ({ page }) => 
   await expect(answer.locator('td')).toHaveText(['1', '2']); await expect(answer.locator('.message-text img')).toHaveCount(0);
   await expect(page.locator('.message.user .message-text')).toHaveText('Dòng một\n**không đổi**');
   expect(await page.evaluate(() => window.evil)).toBeUndefined();
+});
+test('model menu fills itself from the saved key and picks a model', async ({ page }) => {
+  const sent = await record(page);
+  await page.goto('/'); await open(page, 'Cài đặt');
+  await page.getByRole('combobox', { name: 'Nhà cung cấp', exact: true }).selectOption('openai');
+  await page.getByLabel('Khoá API', { exact: true }).fill(KEYS.openai);
+  await page.getByRole('button', { name: 'Lưu cài đặt', exact: true }).click();
+  await page.locator('#menu').getByRole('button', { name: 'm1', exact: true }).click();
+  await expect(page.getByLabel('Model chat')).toHaveValue('m1'); await expect(page.locator('#api-status')).toContainText('m1');
+  await page.locator('#api-status').click();
+  await expect(page.locator('#menu button[aria-current=true]')).toHaveText('m1');
+  expect(sent).toEqual([['api.openai.com', `Bearer ${KEYS.openai}`]]);
+});
+test('new chat keeps earlier chats in the list, where they reopen and can be deleted', async ({ page }) => {
+  await page.goto('/demo');
+  const nav = page.getByRole('navigation'), menu = page.getByRole('button', { name: 'Mở menu', exact: true }), fresh = nav.getByRole('button', { name: 'Cuộc trò chuyện mới', exact: true });
+  const say = async text => { await page.getByLabel('Yêu cầu cho trợ lý').fill(text); await page.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click(); await expect(page.locator('.message.assistant')).toHaveCount(1); };
+  await say('Câu thứ nhất'); await menu.click();
+  await expect(fresh).toHaveAttribute('aria-current', 'false');
+  await expect(nav.getByRole('button', { name: 'Câu thứ nhất', exact: true })).toHaveAttribute('aria-current', 'page');
+  await fresh.click(); await expect(page.locator('.home')).toBeVisible();
+  await menu.click(); await expect(fresh).toHaveAttribute('aria-current', 'page'); await expect(nav.locator('[aria-current=page]')).toHaveCount(1); await fresh.click();
+  await say('Câu thứ hai'); await menu.click();
+  await nav.getByRole('button', { name: 'Câu thứ nhất', exact: true }).click();
+  await expect(page.locator('.message.user')).toHaveText(/Câu thứ nhất/); await expect(page.locator('.message.user')).toHaveCount(1);
+  page.on('dialog', d => d.accept());
+  await menu.click(); await nav.getByRole('button', { name: 'Tuỳ chọn cho “Câu thứ nhất”', exact: true }).click();
+  await page.getByRole('button', { name: 'Xoá cuộc trò chuyện', exact: true }).click();
+  await expect(nav.getByRole('button', { name: 'Câu thứ nhất', exact: true })).toHaveCount(0);
+  await expect(nav.getByRole('button', { name: 'Câu thứ hai', exact: true })).toBeVisible();
 });

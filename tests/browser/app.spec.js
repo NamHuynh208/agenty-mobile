@@ -14,7 +14,7 @@ async function settings(page) {
   await page.getByLabel('Khoá API', { exact: true }).fill('fake_qa_key_only');
   await page.getByLabel('Model chat').fill('qa-model');
   await page.getByRole('button', { name: 'Lưu cài đặt', exact: true }).click();
-  await go(page, 'Trợ lý');
+  await go(page, 'Cuộc trò chuyện mới');
 }
 test('small-screen no overflow, chat API, draft preserved, key only in its own storage entry, safe text', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
@@ -134,11 +134,11 @@ test('bulk clear selection revokes upload consent', async ({ page }) => {
   await page.locator('#file-input').setInputFiles({ name: 'qa.docx', mimeType: 'application/octet-stream', buffer: Buffer.from(createWord('QA', 'Private rest')) });
   await go(page, 'Tài liệu');
   await page.getByRole('checkbox', { name: 'Chọn Đoạn 1', exact: true }).check();
-  await go(page, 'Trợ lý');
+  await go(page, 'Cuộc trò chuyện mới');
   await page.getByRole('checkbox', { name: /Tôi đồng ý gửi/ }).check();
   await go(page, 'Tài liệu');
   await page.getByRole('button', { name: 'Bỏ chọn', exact: true }).click();
-  await go(page, 'Trợ lý');
+  await go(page, 'Cuộc trò chuyện mới');
   await expect(page.getByRole('checkbox', { name: /Tôi đồng ý gửi/ })).not.toBeChecked();
 });
 test('creating async file blocks competing open until completion', async ({ page }) => {
@@ -174,4 +174,19 @@ test('mobile home/settings light-dark and narrow layout captures', async ({ page
   await page.getByLabel('Model chat').fill('qa');
   await page.getByRole('button', { name: 'Lưu cài đặt', exact: true }).click();
   await page.screenshot({ path: `.impeccable/review/${test.info().project.name}-settings-dark.png`, fullPage: true });
+});
+test('Enter sends, Shift+Enter adds a line, Enter inside an input method does neither', async ({ page }) => {
+  let sent = 0;
+  await page.route('https://qa-api.example/**', route => { sent++; return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"choices":[{"message":{"content":"Đã nhận"}}]}' }); });
+  await page.goto('/'); await settings(page);
+  const prompt = page.getByLabel('Yêu cầu cho trợ lý');
+  await prompt.fill('Dòng một'); await prompt.press('Shift+Enter'); await prompt.pressSequentially('Dòng hai');
+  await expect(prompt).toHaveValue('Dòng một\nDòng hai');
+  await prompt.evaluate(el => { for (const init of [{ isComposing: true }, { keyCode: 229 }]) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init })); });
+  await expect(page.locator('.message')).toHaveCount(0);
+  await prompt.press('Enter');
+  await expect(page.locator('.message.assistant')).toContainText('Đã nhận');
+  await expect(page.locator('.message.user .message-text')).toHaveText('Dòng một\nDòng hai');
+  await expect(prompt).toHaveValue(''); await expect(prompt).toBeFocused();
+  expect(sent).toBe(1);
 });

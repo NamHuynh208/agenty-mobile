@@ -36,15 +36,22 @@ export function withoutKeys(connections) {
 }
 export function saveConnections(connections, store = localStorage) { store.setItem(CONNECTIONS_KEY, JSON.stringify(connections)); }
 
-export function saveHistory(messages, enabled, store = localStorage) {
-  if (!enabled) { store.removeItem('agenty-mobile-chat-v1'); return; }
-  store.setItem('agenty-mobile-chat-v1', JSON.stringify(messages.slice(-30).map(m => ({ role: m.role, content: m.content.slice(0, 12000) }))));
+// Lịch sử là danh sách cuộc trò chuyện, mới nhất đứng đầu. Bản cũ lưu một mảng tin nhắn duy nhất ở cùng khoá này.
+export const HISTORY_KEY = 'agenty-mobile-chat-v1';
+const cleanMessages = list => list.filter(m => m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string').slice(-30).map(m => ({ role: m.role, content: m.content.slice(0, 12000) }));
+export function saveHistory(chats, enabled, store = localStorage) {
+  if (!enabled) { store.removeItem(HISTORY_KEY); return; }
+  // Trình duyệt cho khoảng 5 MB mỗi trang: đầy thì bỏ các cuộc cũ nhất.
+  let room = 2_000_000;
+  const kept = chats.slice(0, 30).map(c => ({ id: c.id, messages: cleanMessages(c.messages) })).filter(c => (room -= JSON.stringify(c).length) > 0);
+  store.setItem(HISTORY_KEY, JSON.stringify(kept));
 }
 export function loadHistory(enabled, store = localStorage) {
   if (!enabled) return [];
   try {
-    const value = JSON.parse(store.getItem('agenty-mobile-chat-v1') || '[]');
+    const value = JSON.parse(store.getItem(HISTORY_KEY) || '[]');
     if (!Array.isArray(value)) return [];
-    return value.filter(m => m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string').slice(-30).map(m => ({ role: m.role, content: m.content.slice(0, 12000) }));
+    const chats = value.some(m => m?.role) ? [{ messages: value }] : value;
+    return chats.filter(c => Array.isArray(c?.messages)).map(c => ({ id: text(c.id) || crypto.randomUUID(), messages: cleanMessages(c.messages) })).filter(c => c.messages.length).slice(0, 30);
   } catch { return []; }
 }

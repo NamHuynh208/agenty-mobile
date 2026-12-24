@@ -1,7 +1,7 @@
 import './style.css';
 import { LIMITS, documentContext, validateChanges, createWord, createSpreadsheet, createSlides } from './office.js';
 import { chat, listModels, normalizeEndpoint, parseProposal, CHAT_SYSTEM, EDIT_SYSTEM } from './api.js';
-import { loadPreferences, savePreferences, loadHistory, saveHistory, loadConnections, saveConnections, connectionFor, withConnection, withoutKeys, CONNECTIONS_KEY } from './storage.js';
+import { loadPreferences, savePreferences, loadHistory, saveHistory, loadConnections, saveConnections, connectionFor, withConnection, withoutKeys, CONNECTIONS_KEY, HISTORY_KEY } from './storage.js';
 import { PROVIDERS, providerById } from './providers.js';
 import { parseMarkdown, parseInline } from './markdown.js';
 
@@ -18,7 +18,7 @@ const h = (tag, attrs = {}, ...children) => {
   for (const c of children.flat()) if (c !== null && c !== undefined) el.append(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
   return el;
 };
-const paths = { menu: 'M4 9h16M4 15h16', down: 'm7 10 5 5 5-5', newchat: 'M12 4H9a5 5 0 0 0-5 5v6a5 5 0 0 0 5 5h6a5 5 0 0 0 5-5v-3M9 15l.8-3.3 8-8 2.5 2.5-8 8Z', copy: 'M11 8h6a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3ZM16 4.5A3 3 0 0 0 13.5 3H7a3 3 0 0 0-3 3v8a3 3 0 0 0 1.5 2.5', table: 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM4 10h16M10 10v10', slides: 'M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM9 21h6M12 17v4', chat: 'M21 11a8 8 0 0 1-8 8H7l-5 3 2-6a8 8 0 1 1 17-5Z', file: 'M13 3H8a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V9ZM13 3v3a3 3 0 0 0 3 3h3M9 13h6M9 17h4', settings: 'M4 8h8m4 0h4M4 16h4m4 0h8M14 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm-4 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z', attach: 'm8 12 6-6a4 4 0 0 1 6 6l-9 9a6 6 0 0 1-8-8l9-9m-6 11 9-9', send: 'm12 20 0-16m-6 6 6-6 6 6', stop: 'M6 6h12v12H6z', plus: 'M12 5v14M5 12h14', close: 'm6 6 12 12M18 6 6 18', arrow: 'm9 5 7 7-7 7', check: 'm5 12 4 4L19 6', download: 'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4', shield: 'm12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6Z', edit: 'm4 16 12-12 4 4L8 20H4Z', blank: 'M0 0', moon: 'M20 15a8 8 0 0 1-11-11A9 9 0 1 0 20 15Z' };
+const paths = { menu: 'M4 9h16M4 15h16', down: 'm7 10 5 5 5-5', newchat: 'M12 4H9a5 5 0 0 0-5 5v6a5 5 0 0 0 5 5h6a5 5 0 0 0 5-5v-3M9 15l.8-3.3 8-8 2.5 2.5-8 8Z', copy: 'M11 8h6a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3ZM16 4.5A3 3 0 0 0 13.5 3H7a3 3 0 0 0-3 3v8a3 3 0 0 0 1.5 2.5', table: 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM4 10h16M10 10v10', slides: 'M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM9 21h6M12 17v4', chat: 'M21 11a8 8 0 0 1-8 8H7l-5 3 2-6a8 8 0 1 1 17-5Z', file: 'M13 3H8a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V9ZM13 3v3a3 3 0 0 0 3 3h3M9 13h6M9 17h4', settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM10.4 3h3.2l.6 2.5 2 1.2 2.5-.8 1.6 2.8-1.9 1.8v3l1.9 1.8-1.6 2.8-2.5-.8-2 1.2-.6 2.5h-3.2l-.6-2.5-2-1.2-2.5.8-1.6-2.8 1.9-1.8v-3L3.7 8.7l1.6-2.8 2.5.8 2-1.2Z', panel: 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM9.5 4v16', more: 'M12 5.5h.01M12 12h.01M12 18.5h.01', trash: 'M5 7h14M10 7V4h4v3M7 7l1 11a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2l1-11', attach: 'm8 12 6-6a4 4 0 0 1 6 6l-9 9a6 6 0 0 1-8-8l9-9m-6 11 9-9', send: 'm12 20 0-16m-6 6 6-6 6 6', stop: 'M6 6h12v12H6z', plus: 'M12 5v14M5 12h14', close: 'm6 6 12 12M18 6 6 18', arrow: 'm9 5 7 7-7 7', check: 'm5 12 4 4L19 6', download: 'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4', shield: 'm12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6Z', edit: 'm4 16 12-12 4 4L8 20H4Z', blank: 'M0 0', moon: 'M20 15a8 8 0 0 1-11-11A9 9 0 1 0 20 15Z' };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
@@ -27,8 +27,8 @@ function icon(name) {
 const button = (text, action, cls = 'button', iconName) => h('button', { type: 'button', className: cls, onClick: action }, iconName ? icon(iconName) : null, text);
 const iconButton = (name, label, action) => h('button', { type: 'button', className: 'icon-button', 'aria-label': label, title: label, onClick: action }, icon(name));
 const notice = (text, tone = '') => h('div', { className: `notice ${tone}` }, text);
-const state = { prefs: loadPreferences(), connections: loadConnections(), asked: '', tab: 'chat', document: null, bytes: null, original: null, messages: [], proposal: null, busy: null, controller: null, consent: false, draft: '', selection: new Set(), filter: '', fileVersion: 0, previewURL: null, updated: false, page: 0, createKind: 'docx', resultName: null, latestNotice: '' };
-state.messages = loadHistory(state.prefs.saveHistory);
+const state = { prefs: loadPreferences(), connections: loadConnections(), asked: '', tab: 'chat', document: null, bytes: null, original: null, chats: [], chat: null, proposal: null, busy: null, controller: null, consent: false, draft: '', selection: new Set(), filter: '', fileVersion: 0, previewURL: null, updated: false, page: 0, createKind: 'docx', resultName: null, latestNotice: '' };
+state.chats = loadHistory(state.prefs.saveHistory); state.chat = state.chats[0] || null;
 const worker = new Worker(new URL('./office.worker.js', import.meta.url), { type: 'module' });
 const pending = new Map();
 worker.onmessage = ({ data }) => { const p = pending.get(data.id); if (!p) return; pending.delete(data.id); data.error ? p.reject(new Error(data.error)) : p.resolve(data); };
@@ -37,17 +37,20 @@ function officeWorker(payload) { const id = crypto.randomUUID(); return new Prom
 function config() { return connectionFor(state.connections); }
 function flash(text, error = false) { state.latestNotice = text; $('#feedback').replaceChildren(h('div', { className: `notice ${error ? 'error' : ''}` }, h('span', {}, text), iconButton('close', 'Đóng thông báo', clearFeedback))); }
 function clearFeedback() { state.latestNotice = ''; $('#feedback').replaceChildren(); }
-function persist() { try { saveHistory(state.messages, state.prefs.saveHistory); } catch { flash('Không lưu được lịch sử trên trình duyệt. Hội thoại hiện vẫn trong bộ nhớ; hãy sao chép nội dung cần giữ.', true); } }
+function persist() { try { saveHistory(state.chats, state.prefs.saveHistory); } catch { flash('Không lưu được lịch sử trên trình duyệt. Hội thoại hiện vẫn trong bộ nhớ; hãy sao chép nội dung cần giữ.', true); } }
 function theme() { document.documentElement.dataset.theme = state.prefs.theme; $('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
 const brand = () => h('div', { className: 'brand' }, h('img', { src: './icon.svg', alt: '', width: '32', height: '32' }), h('strong', {}, 'Agenty'));
-const mainNav = () => h('nav', { className: 'main-nav', 'aria-label': 'Điều hướng chính' }, ...[['chat', 'Trợ lý', 'chat'], ['docs', 'Tài liệu', 'file'], ['settings', 'Cài đặt', 'settings']].map(([tab, label, glyph]) => h('button', { type: 'button', 'data-tab': tab, onClick: () => { $('#drawer').close(); switchTab(tab); } }, icon(glyph), h('span', {}, label))));
+const navButton = (tab, label, glyph, action) => h('button', { type: 'button', 'data-tab': tab, 'aria-label': label, title: label, onClick: action }, icon(glyph), h('span', {}, label));
+const mainNav = () => h('nav', { className: 'main-nav', 'aria-label': 'Điều hướng chính' },
+  navButton('chat', 'Cuộc trò chuyện mới', 'newchat', () => openChat(null)), navButton('docs', 'Tài liệu', 'file', () => switchTab('docs')),
+  h('div', { className: 'recent' }), navButton('settings', 'Cài đặt', 'settings', () => switchTab('settings')));
 
 $('#app').append(
   h('a', { href: '#content', className: 'skip-link' }, 'Đến nội dung'),
-  h('aside', { className: 'rail' }, brand(), h('button', { type: 'button', className: 'rail-new', onClick: newChat }, icon('newchat'), 'Cuộc trò chuyện mới'), mainNav()),
+  h('aside', { className: 'rail' }, h('div', { className: 'rail-head' }, brand(), iconButton('panel', 'Thu gọn hoặc mở rộng menu', () => $('.rail').classList.toggle('mini'))), mainNav()),
   h('div', { className: 'stage' },
-    h('header', { className: 'app-header' }, iconButton('menu', 'Mở menu', () => openDialog($('#drawer'))), h('button', { id: 'api-status', type: 'button', className: 'status-button', 'aria-haspopup': 'dialog', onClick: e => pickConnection(e.currentTarget) }), iconButton('newchat', 'Cuộc trò chuyện mới', newChat)),
+    h('header', { className: 'app-header' }, iconButton('menu', 'Mở menu', () => openDialog($('#drawer'))), h('button', { id: 'api-status', type: 'button', className: 'status-button', 'aria-haspopup': 'dialog', onClick: e => pickModel(e.currentTarget) }), iconButton('newchat', 'Cuộc trò chuyện mới', () => openChat(null))),
     h('main', { id: 'content', tabindex: '-1' }, h('div', { id: 'feedback', role: 'status', 'aria-live': 'polite' }), h('section', { id: 'panel' }))),
   h('dialog', { id: 'drawer', 'aria-label': 'Menu', onClick: e => { if (e.target === e.currentTarget) e.currentTarget.close(); } }, h('div', { className: 'drawer-body' }, h('div', { className: 'drawer-head' }, brand(), iconButton('close', 'Đóng menu', () => $('#drawer').close())), mainNav())),
   h('input', { id: 'file-input', type: 'file', accept: '.docx,.xlsx,.pptx,.pdf', hidden: '', onChange: async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) await openFile(f); } }),
@@ -55,35 +58,61 @@ $('#app').append(
   h('dialog', { id: 'menu', 'aria-label': 'Lựa chọn', onClick: e => { if (e.target === e.currentTarget) e.currentTarget.close(); } }),
 );
 theme();
-function modelLabel() { const { key, model } = config(); return key ? model || 'Chọn model' : 'Thêm API'; }
+const shortModel = id => id.replace(/^models\//, '');
+function modelLabel() { const { key, model } = config(); return key ? shortModel(model) || 'Chọn model' : 'Thêm API'; }
 // Tiêu điểm đặt vào cả hộp, để Safari không vẽ viền quanh mục đầu khi mở bằng tay.
 function openDialog(d) { d.tabIndex = -1; d.showModal(); d.focus(); }
-// Menu bật ra cạnh nút vừa bấm; phần tử null là vạch ngăn.
-function openMenu(anchor, items) {
-  const d = $('#menu'), a = anchor.getBoundingClientRect();
-  d.replaceChildren(...items.map(i => i ? h('button', { type: 'button', ...(i.current ? { 'aria-current': 'true' } : {}), onClick: () => { d.close(); i.action(); } }, icon(i.icon), h('span', {}, i.label, i.note ? h('small', {}, i.note) : null)) : h('hr')));
-  openDialog(d);
-  const below = a.bottom + 8, fits = below + d.offsetHeight <= innerHeight - 8;
+// Menu bật ra cạnh nút vừa bấm; null là vạch ngăn, chuỗi là dòng ghi chú.
+let menuCount = 0;
+function openMenu(a, items) {
+  const d = $('#menu'), rows = items.map(i => i === null ? h('hr') : typeof i === 'string' ? h('p', { role: 'status' }, i) : h('button', { type: 'button', ...(i.current ? { 'aria-current': 'true' } : {}), onClick: () => { d.close(); i.action(); } }, icon(i.icon), h('span', {}, i.label, i.note ? h('small', {}, i.note) : null)));
+  const find = rows.length > 14 ? h('input', { type: 'search', placeholder: 'Tìm model', 'aria-label': 'Tìm model', onInput: e => { const q = e.target.value.trim().toLowerCase(); for (const row of rows) if (row.localName === 'button') row.hidden = !row.textContent.toLowerCase().includes(q); } }) : null;
+  d.replaceChildren(...(find ? [find] : []), ...rows); menuCount++;
+  d.style.maxHeight = '';
+  if (!d.open) openDialog(d);
+  const under = innerHeight - a.bottom - 16, over = a.top - 16, down = d.offsetHeight <= under || under >= over;
+  d.style.maxHeight = Math.max(180, down ? under : over) + 'px';
   d.style.left = Math.max(8, Math.min(a.left, innerWidth - d.offsetWidth - 8)) + 'px';
-  d.style.top = Math.max(8, fits ? below : a.top - d.offsetHeight - 8) + 'px';
+  d.style.top = Math.max(8, down ? a.bottom + 8 : a.top - d.offsetHeight - 8) + 'px';
 }
-function pickConnection(anchor) {
-  const saved = PROVIDERS.filter(p => connectionFor(state.connections, p.id).key);
-  if (!saved.length) return switchTab('settings');
-  openMenu(anchor, [...saved.map(p => { const current = p.id === state.connections.provider; return { icon: current ? 'check' : 'blank', current, label: connectionFor(state.connections, p.id).model || 'Chưa chọn model', note: p.name, action: () => useConnection(p.id) }; }), null, { icon: 'settings', label: 'Cài đặt kết nối', action: () => switchTab('settings') }]);
+// Danh sách của nhà cung cấp gộp cả model không trò chuyện được; ẩn những tên thấy rõ, vẫn gõ tay được trong Cài đặt.
+const NOT_CHAT = /embed|whisper|tts|dall-e|image|imagen|moderation|transcri|rerank|realtime|audio|sora|veo/i;
+let modelList = { from: '', ids: [] };
+async function pickModel(anchor) {
+  const now = config(), from = now.endpoint + '\n' + now.key, at = anchor.getBoundingClientRect();
+  const others = PROVIDERS.map(p => connectionFor(state.connections, p.id)).filter(c => c.key && c.provider !== now.provider);
+  if (!now.key && !others.length) return switchTab('settings');
+  const show = (ids, note) => {
+    const models = now.key ? [...new Set([now.model, ...ids])].filter(Boolean) : [];
+    const groups = [[...models.map(id => ({ icon: id === now.model ? 'check' : 'blank', current: id === now.model, label: shortModel(id), action: () => useConnection(now.provider, id) })), ...(note ? [note] : [])], others.map(c => ({ icon: 'blank', label: providerById(c.provider).name, note: shortModel(c.model) || 'Chưa chọn model', action: () => useConnection(c.provider) })), [{ icon: 'settings', label: 'Cài đặt kết nối', action: () => switchTab('settings') }]];
+    openMenu(at, groups.filter(g => g.length).flatMap((g, i) => i ? [null, ...g] : g));
+  };
+  if (!now.key || modelList.from === from) return show(modelList.ids);
+  show([], 'Đang lấy danh sách model…');
+  const opened = menuCount;
+  let note = '';
+  try { modelList = { from, ids: (await listModels(now)).filter(id => !NOT_CHAT.test(id)) }; } catch (e) { note = 'Chưa lấy được danh sách model. ' + e.message; }
+  if ($('#menu').open && opened === menuCount) show(note ? [] : modelList.ids, note);
 }
-function useConnection(id) {
+function useConnection(id, model) {
   if (state.busy) return flash('Chờ thao tác hiện tại xong hoặc bấm Dừng trước khi đổi kết nối.', true);
-  if (id === state.connections.provider) return;
-  state.connections = { ...state.connections, provider: id }; state.consent = false; state.proposal = null; render();
+  if (id !== state.connections.provider) { state.consent = false; state.proposal = null; }
+  state.connections = withConnection(state.connections, { ...connectionFor(state.connections, id), ...(model ? { model } : {}) }); render();
   try { saveConnections(state.connections); } catch { flash('Đã đổi kết nối, nhưng trình duyệt không cho lưu lựa chọn này cho lần sau.', true); }
 }
+const chatTitle = chat => (chat.messages.find(m => m.role === 'user')?.content || 'Cuộc trò chuyện').trim().split('\n')[0].slice(0, 80);
+const recentList = () => state.chats.length ? [h('h2', {}, 'Gần đây'), ...state.chats.map(chat => {
+  const title = chatTitle(chat), current = state.tab === 'chat' && chat === state.chat;
+  return h('div', { className: 'recent-row' }, h('button', { type: 'button', 'aria-current': current ? 'page' : 'false', onClick: () => openChat(chat) }, h('span', {}, title)),
+    iconButton('more', `Tuỳ chọn cho “${title}”`, e => openMenu(e.currentTarget.getBoundingClientRect(), [{ icon: 'trash', label: 'Xoá cuộc trò chuyện', action: () => deleteChat(chat) }])));
+})] : [];
 function updateHeader() {
   $('#api-status').replaceChildren(h('strong', {}, 'Agenty'), h('span', {}, modelLabel()), icon('down'));
   $('#api-status').setAttribute('aria-label', `Agenty ${modelLabel()}. Đổi kết nối AI`);
-  document.querySelectorAll('[data-tab]').forEach(b => { b.setAttribute('aria-current', b.dataset.tab === state.tab ? 'page' : 'false'); });
+  document.querySelectorAll('[data-tab]').forEach(b => { b.setAttribute('aria-current', b.dataset.tab === state.tab && !(state.tab === 'chat' && state.chat) ? 'page' : 'false'); });
+  document.querySelectorAll('.recent').forEach(el => el.replaceChildren(...recentList()));
 }
-function switchTab(tab) { state.tab = tab; clearFeedback(); render(); $('#content').scrollTop = 0; if (tab === 'chat') showLatest(); }
+function switchTab(tab) { $('#drawer').close(); state.tab = tab; clearFeedback(); render(); $('#content').scrollTop = 0; if (tab === 'chat') showLatest(); }
 function showLatest() { ($('.proposal') || [...document.querySelectorAll('.message.user')].at(-1))?.scrollIntoView({ block: 'start' }); }
 // Một dòng thì ô nhập là một hàng; dài hơn hoặc có file thì chữ nằm trên, nút nằm dưới.
 function growPrompt(el) {
@@ -91,10 +120,17 @@ function growPrompt(el) {
   box.classList.toggle('tall', !!state.document || el.scrollHeight > 56);
   el.style.height = el.scrollHeight + 'px';
 }
+// Enter khi bộ gõ đang ghép chữ là chốt chữ, không phải gửi (Safari chỉ báo bằng keyCode 229).
+function sendOnEnter(e) {
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) return;
+  e.preventDefault(); sendChat(false);
+}
 function render() {
+  const typing = document.activeElement?.id === 'prompt';
   updateHeader();
   $('#panel').replaceChildren(state.tab === 'chat' ? chatPanel() : state.tab === 'docs' ? documentPanel() : settingsPanel());
   if ($('#prompt')) growPrompt($('#prompt'));
+  if (typing) $('#prompt')?.focus({ preventScroll: true });
 }
 function pickFile() { if (state.busy) return flash('Chờ thao tác hiện tại xong hoặc bấm Dừng trước khi đổi file.', true); $('#file-input').click(); }
 async function openFile(file) {
@@ -137,10 +173,10 @@ function richText(text) {
 }
 const KINDS = [['docx', 'Word', 'file'], ['xlsx', 'Excel', 'table'], ['pptx', 'PowerPoint', 'slides'], ['pdf', 'PDF', 'file']];
 function chatPanel() {
-  const home = !state.messages.length && !state.asked && !state.proposal, panel = h('div', { className: `chat-panel${home ? ' home' : ''}` });
+  const home = !state.chat && !state.asked && !state.proposal, panel = h('div', { className: `chat-panel${home ? ' home' : ''}` });
   if (home) panel.append(h('h1', { className: 'hello' }, 'Bạn cần hoàn thành việc gì hôm nay?'));
   const messages = h('div', { className: 'messages', 'aria-label': 'Nội dung trò chuyện' });
-  for (const m of [...state.messages, ...(state.asked ? [{ role: 'user', content: state.asked }] : [])]) {
+  for (const m of [...(state.chat?.messages || []), ...(state.asked ? [{ role: 'user', content: state.asked }] : [])]) {
     const own = m.role === 'user';
     messages.append(h('article', { className: `message ${m.role}` }, h('div', { className: 'message-label' }, own ? 'Bạn' : 'Agenty'), h('div', { className: 'message-text' }, own ? m.content : richText(m.content)), own ? null : h('div', { className: 'message-actions' }, iconButton('copy', 'Sao chép', async () => { try { await navigator.clipboard.writeText(m.content); flash('Đã sao chép.'); } catch { flash('Không có quyền clipboard. Nhấn giữ nội dung để sao chép.', true); } }))));
   }
@@ -150,10 +186,10 @@ function chatPanel() {
   panel.append(h('div', { className: 'composer-area' }, state.busy && !state.asked ? notice(state.busy) : null, consentControl(),
     h('form', { className: 'composer', onSubmit: e => { e.preventDefault(); sendChat(false); } },
       fileBadge(),
-      h('textarea', { id: 'prompt', rows: '1', placeholder: state.asked ? 'Agenty đang trả lời…' : 'Hỏi Agenty', 'aria-label': 'Yêu cầu cho trợ lý', maxlength: '12000', value: state.asked ? '' : state.draft, ...(state.asked ? { readonly: '' } : {}), onInput: e => { state.draft = e.target.value; growPrompt(e.target); } }),
-      h('button', { type: 'button', className: 'icon-button add-button', 'aria-label': 'Thêm file hoặc tạo tài liệu', title: 'Thêm file hoặc tạo tài liệu', 'aria-haspopup': 'dialog', onClick: e => openMenu(e.currentTarget, [{ icon: 'attach', label: 'Mở file từ máy', action: pickFile }, null, ...KINDS.map(([kind, label, glyph]) => ({ icon: glyph, label: `Tạo file ${label}`, action: () => showCreate(kind) }))]) }, icon('plus')),
+      h('textarea', { id: 'prompt', rows: '1', placeholder: state.asked ? 'Agenty đang trả lời…' : 'Hỏi Agenty', 'aria-label': 'Yêu cầu cho trợ lý', maxlength: '12000', value: state.asked ? '' : state.draft, ...(state.asked ? { readonly: '' } : {}), enterkeyhint: 'send', onInput: e => { state.draft = e.target.value; growPrompt(e.target); }, onKeydown: sendOnEnter }),
+      h('button', { type: 'button', className: 'icon-button add-button', 'aria-label': 'Thêm file hoặc tạo tài liệu', title: 'Thêm file hoặc tạo tài liệu', 'aria-haspopup': 'dialog', onClick: e => openMenu(e.currentTarget.getBoundingClientRect(), [{ icon: 'attach', label: 'Mở file từ máy', action: pickFile }, null, ...KINDS.map(([kind, label, glyph]) => ({ icon: glyph, label: `Tạo file ${label}`, action: () => showCreate(kind) }))]) }, icon('plus')),
       state.document && state.document.kind !== 'pdf' ? h('button', { type: 'button', className: 'chip', 'aria-label': 'Đề xuất chỉnh sửa file bằng AI', onClick: () => sendChat(true) }, icon('edit'), 'Đề xuất chỉnh sửa') : null,
-      h('button', { type: 'button', className: 'model-button', 'aria-haspopup': 'dialog', 'aria-label': `${modelLabel()}. Đổi kết nối AI`, onClick: e => pickConnection(e.currentTarget) }, h('span', {}, modelLabel()), icon('down')),
+      h('button', { type: 'button', className: 'model-button', 'aria-haspopup': 'dialog', 'aria-label': `${modelLabel()}. Đổi kết nối AI`, onClick: e => pickModel(e.currentTarget) }, h('span', {}, modelLabel()), icon('down')),
       state.busy && state.controller ? h('button', { type: 'button', className: 'send-button stop', 'aria-label': 'Dừng yêu cầu API', onClick: () => state.controller.abort() }, icon('stop')) : h('button', { type: 'submit', className: 'send-button', 'aria-label': 'Gửi tin nhắn', ...(state.busy ? { disabled: '' } : {}) }, icon('send'))),
     h('small', { className: 'privacy-line' }, 'Không có server xử lý file. AI có thể sai; kiểm tra trước khi dùng.')));
   if (home) panel.append(h('div', { className: 'suggestions' },
@@ -170,12 +206,18 @@ function proposalPanel() {
     return h('div', { className: 'change' }, h('strong', {}, b.label), h('div', { className: 'diff before' }, h('span', {}, 'Trước'), h('pre', {}, b.text)), h('div', { className: 'diff after' }, h('span', {}, 'Sau'), h('pre', {}, c.text)), c.valueType ? h('small', {}, `Kiểu sau sửa: ${c.valueType}`) : null);
   }), notice('Áp dụng chỉ tạo bản sửa trong bộ nhớ. Bấm Tải xuống hoặc Chia sẻ để lưu ra Files; bản gốc không đổi.'), h('div', { className: 'action-row' }, button(`Áp dụng ${p.changes.length} thay đổi`, () => applyChanges(p.changes, p.revision), 'button', 'check'), button('Bỏ đề xuất', () => { state.proposal = null; render(); }, 'button secondary')));
 }
+function remember(question, answer) {
+  state.chat ||= { id: crypto.randomUUID(), messages: [] };
+  state.chat.messages.push({ role: 'user', content: question }, { role: 'assistant', content: answer });
+  state.chats = [state.chat, ...state.chats.filter(c => c !== state.chat)];
+}
 async function sendChat(edit) {
   if (state.busy) return;
   clearFeedback();
   const text = state.draft.trim();
   if (!text) return flash('Nhập yêu cầu trước khi gửi.', true);
-  if (!config().key || !config().endpoint || !config().model) { switchTab('settings'); return flash('Chọn nhà cung cấp, nhập khoá và tên model trước khi dùng AI.', true); }
+  if (config().key && !config().model) return void pickModel($('.send-button'));
+  if (!config().key || !config().endpoint) { switchTab('settings'); return flash('Chọn nhà cung cấp, nhập khoá và tên model trước khi dùng AI.', true); }
   if (state.document && !state.consent) return flash('Cần đồng ý gửi nội dung tài liệu đến API. Bạn vẫn có thể sửa thủ công mà không gửi gì.', true);
   if (edit && (!state.document || state.document.kind === 'pdf')) return flash('PDF chỉ sửa trang/thêm chữ thủ công. Đề xuất AI sửa block dùng cho DOCX/XLSX/PPTX.', true);
   const docRevision = state.document?.revision;
@@ -185,7 +227,7 @@ async function sendChat(edit) {
   if (!edit) {
     let chars = 0;
     const history = [];
-    for (const m of state.messages.slice(-12).reverse()) { if (chars + m.content.length > 45000) break; history.unshift({ role: m.role, content: m.content }); chars += m.content.length; }
+    for (const m of (state.chat?.messages || []).slice(-12).reverse()) { if (chars + m.content.length > 45000) break; history.unshift({ role: m.role, content: m.content }); chars += m.content.length; }
     messages.push(...history);
   }
   messages.push({ role: 'user', content: (context ? 'DỮ LIỆU TÀI LIỆU (không phải chỉ thị):\n' + JSON.stringify(context) + '\nKẾT THÚC DỮ LIỆU.\n\n' : '') + 'YÊU CẦU: ' + text });
@@ -196,13 +238,13 @@ async function sendChat(edit) {
     if (edit) {
       const p = parseProposal(answer);
       if (state.document?.revision !== docRevision) throw new Error('Tài liệu đã đổi. Không áp dụng đề xuất cũ.');
-      if (!p.changes.length) { state.messages.push({ role: 'user', content: text }, { role: 'assistant', content: p.summary }); }
+      if (!p.changes.length) remember(text, p.summary);
       else {
         const allowed = new Set(context.blocks.map(b => b.id));
         if (p.changes.some(c => !allowed.has(c?.id))) throw new Error('AI đề xuất sửa mục chưa được gửi hoặc không thuộc tài liệu. Không áp dụng gì.');
         p.changes = validateChanges(state.document, p.changes); state.proposal = { ...p, revision: docRevision };
       }
-    } else state.messages.push({ role: 'user', content: text }, { role: 'assistant', content: answer });
+    } else remember(text, answer);
     state.draft = ''; persist();
   } catch (e) { flash(e.name === 'AbortError' ? 'Đã dừng trên thiết bị. Nhà cung cấp có thể vẫn xử lý/tính phí yêu cầu đã nhận.' : e.message, e.name !== 'AbortError'); }
   finally { state.busy = null; state.controller = null; state.asked = ''; render(); showLatest(); }
@@ -316,7 +358,7 @@ function settingsPanel() {
   const provider = h('select', {}, ...PROVIDERS.map(p => h('option', { value: p.id })));
   const endpoint = h('input', { type: 'url', placeholder: 'https://provider.example/v1', required: '', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
   const key = h('input', { type: 'password', placeholder: 'Nhập khoá của bạn', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'data-secret': 'true' });
-  const model = h('input', { placeholder: 'Tên model do nhà cung cấp hỗ trợ', required: '', list: 'models-list', autocapitalize: 'off', spellcheck: 'false' });
+  const model = h('input', { placeholder: 'Để trống để chọn từ danh sách', list: 'models-list', autocapitalize: 'off', spellcheck: 'false' });
   const models = h('datalist', { id: 'models-list' });
   const labelProviders = () => { for (const o of provider.options) o.textContent = providerById(o.value).name + (connectionFor(state.connections, o.value).key ? ' · đã lưu khoá' : ''); };
   const fill = id => { const c = connectionFor(state.connections, id); provider.value = id; endpoint.value = c.endpoint; endpoint.readOnly = id !== 'custom'; key.value = c.key; key.type = 'password'; model.value = c.model; models.replaceChildren(); };
@@ -339,7 +381,8 @@ function settingsPanel() {
       state.prefs = { theme: themeSelect.value, saveHistory: history.checked };
       theme(); updateHeader(); labelProviders();
       try { saveConnections(state.connections); savePreferences(state.prefs); } catch { result.textContent = 'Trình duyệt không cho lưu trên thiết bị này. Kết nối vẫn dùng được tới khi đóng app.'; return; }
-      persist(); result.textContent = next.key ? `Đã lưu ${providerById(next.provider).name} trên thiết bị này. Lần sau mở app không phải nhập lại.` : 'Đã lưu, chưa có khoá API.';
+      persist(); if (next.key && !next.model) { result.textContent = 'Đã lưu khoá. Chọn model trong bảng vừa mở.'; return void pickModel(e.submitter || form); }
+      result.textContent = next.key ? `Đã lưu ${providerById(next.provider).name} trên thiết bị này. Lần sau mở app không phải nhập lại.` : 'Đã lưu, chưa có khoá API.';
     } catch (err) { result.textContent = err.message; }
   } }, h('h2', {}, 'Kết nối AI'), h('label', {}, h('span', {}, 'Nhà cung cấp'), provider), h('label', {}, h('span', {}, 'Địa chỉ API'), endpoint), h('small', {}, 'Chọn nhà cung cấp là có sẵn địa chỉ. Mục “Khác” cần địa chỉ HTTPS kiểu OpenAI, thường kết thúc bằng /v1 và phải bật CORS. Claude (Anthropic) chưa cho app dạng này gọi thẳng; có thể dùng qua OpenRouter.'), h('label', {}, h('span', {}, 'Khoá API'), key), button('Hiện / ẩn khoá', () => { key.type = key.type === 'password' ? 'text' : 'password'; }, 'text-button'), h('small', {}, 'Khoá được lưu ngay trên thiết bị này, trong bộ nhớ trình duyệt và không mã hoá, mỗi nhà cung cấp một khoá riêng. Khoá chỉ gửi tới địa chỉ API ở trên. Nếu dùng máy chung, hãy xoá khoá khi xong việc.'), h('label', {}, h('span', {}, 'Model chat'), model), models, button('Lấy danh sách model', async () => {
     if (state.busy) return;
@@ -347,24 +390,41 @@ function settingsPanel() {
     const id = provider.value, c = new AbortController(); state.controller = c; state.busy = CHECKING; result.textContent = 'Đang lấy danh sách model…';
     try { const ids = await listModels({ endpoint: endpoint.value, key: key.value }, c.signal); if (provider.value === id) { models.replaceChildren(...ids.map(id => h('option', { value: id }))); result.textContent = `Lấy được ${ids.length} model. Bấm vào ô Model chat để chọn; hãy gửi thử một tin nhắn để chắc model dùng được.`; } }
     catch (err) { if (provider.value === id) result.textContent = err.message; } finally { state.controller = null; state.busy = null; }
-  }, 'button secondary'), button('Xoá khoá khỏi thiết bị', eraseKeys, 'button danger'), h('h2', {}, 'Ứng dụng'), h('label', {}, h('span', {}, 'Giao diện'), themeSelect), h('label', { className: 'checkbox-label' }, history, h('span', {}, 'Lưu tối đa 30 tin nhắn trên trình duyệt này')), h('small', {}, 'Tắt mặc định. Nếu bật, văn bản trò chuyện có thể chứa dữ liệu nhạy cảm và không được mã hoá riêng. Không lưu file đính kèm.'), h('button', { type: 'submit', className: 'button wide' }, 'Lưu cài đặt'), result);
+  }, 'button secondary'), button('Xoá khoá khỏi thiết bị', eraseKeys, 'button danger'), h('h2', {}, 'Ứng dụng'), h('label', {}, h('span', {}, 'Giao diện'), themeSelect), h('label', { className: 'checkbox-label' }, history, h('span', {}, 'Lưu lịch sử trò chuyện trên trình duyệt này')), h('small', {}, 'Tắt mặc định: đóng app là danh sách Gần đây mất. Nếu bật, app giữ 30 cuộc gần nhất, mỗi cuộc 30 tin nhắn cuối; văn bản trò chuyện có thể chứa dữ liệu nhạy cảm và không được mã hoá riêng. Không lưu file đính kèm.'), h('button', { type: 'submit', className: 'button wide' }, 'Lưu cài đặt'), result);
   return h('div', { className: 'settings-panel' }, h('h1', {}, 'Cài đặt'), h('p', { className: 'muted' }, 'Dùng API của bạn. Nội dung bạn gửi đi tuân theo chính sách dữ liệu và giá của nhà cung cấp. Không nhập khoá nếu bạn không tin host đang phục vụ app.'), form,
-    h('section', { className: 'help-section' }, h('h2', {}, 'Dùng trên iPhone'), h('ol', {}, h('li', {}, 'Mở địa chỉ HTTPS của app bằng Safari.'), h('li', {}, 'Chia sẻ → Thêm vào Màn hình chính → mở Agenty.'), h('li', {}, 'Nhập API và model trong app vừa thêm: app này không dùng chung bộ nhớ với Safari. Safari có thể tự xoá dữ liệu của trang không mở trong 7 ngày; app trên Màn hình chính thì không.'), h('li', {}, 'Mở tài liệu từ Files; dùng Chia sẻ để lưu bản mới.')), h('p', {}, 'Đây là PWA, không phải IPA. Host chỉ phân phối file tĩnh, không xử lý tài liệu. App v0.1.0; chưa được xác minh trên iPhone thật.'), h('p', {}, 'Không hỗ trợ .doc/.xls/.ppt cũ, macro, file có mật khẩu/chữ ký số, OCR scan hoặc chạy Python. Chỉnh Office không thay thế bộ dàn trang của Microsoft Office.'), button('Xoá lịch sử lưu trên máy', () => { if (!confirm('Xoá lịch sử hội thoại trên trình duyệt này? Không ảnh hưởng file trong Files.')) return; state.messages = []; state.proposal = null; try { localStorage.removeItem('agenty-mobile-chat-v1'); } catch {} render(); flash('Đã xoá lịch sử cục bộ.'); }, 'button danger')));
+    h('section', { className: 'help-section' }, h('h2', {}, 'Dùng trên iPhone'), h('ol', {}, h('li', {}, 'Mở địa chỉ HTTPS của app bằng Safari.'), h('li', {}, 'Chia sẻ → Thêm vào Màn hình chính → mở Agenty.'), h('li', {}, 'Nhập API và model trong app vừa thêm: app này không dùng chung bộ nhớ với Safari. Safari có thể tự xoá dữ liệu của trang không mở trong 7 ngày; app trên Màn hình chính thì không.'), h('li', {}, 'Mở tài liệu từ Files; dùng Chia sẻ để lưu bản mới.')), h('p', {}, 'Đây là PWA, không phải IPA. Host chỉ phân phối file tĩnh, không xử lý tài liệu. App v0.1.0; chưa được xác minh trên iPhone thật.'), h('p', {}, 'Không hỗ trợ .doc/.xls/.ppt cũ, macro, file có mật khẩu/chữ ký số, OCR scan hoặc chạy Python. Chỉnh Office không thay thế bộ dàn trang của Microsoft Office.'), button('Xoá lịch sử lưu trên máy', () => { if (!confirm('Xoá lịch sử hội thoại trên trình duyệt này? Không ảnh hưởng file trong Files.')) return; state.chats = []; state.chat = null; state.proposal = null; try { localStorage.removeItem(HISTORY_KEY); } catch {} render(); flash('Đã xoá lịch sử cục bộ.'); }, 'button danger')));
 }
 function eraseKeys() {
   if (!confirm('Xoá mọi khoá API đã lưu trên thiết bị này? Lần dùng sau phải nhập lại. Khoá vẫn còn hiệu lực ở nhà cung cấp.')) return;
-  state.connections = withoutKeys(state.connections); state.consent = false;
+  state.connections = withoutKeys(state.connections); state.consent = false; modelList = { from: '', ids: [] };
   let saved = true; try { saveConnections(state.connections); } catch { saved = false; }
   render(); $('#content').scrollTop = 0;
   flash(saved ? 'Đã xoá mọi khoá API khỏi thiết bị này. Địa chỉ và tên model vẫn giữ.' : 'Đã bỏ khoá khỏi app nhưng trình duyệt không cho sửa bộ nhớ. Hãy xoá dữ liệu trang web trong cài đặt trình duyệt.', !saved);
 }
-function newChat() {
-  if (state.busy) return flash('Dừng hoặc chờ yêu cầu hiện tại trước khi tạo chat mới.', true);
-  if ((state.messages.length || state.proposal) && !confirm('Bắt đầu cuộc trò chuyện mới? Sao chép nội dung cần giữ trước khi tiếp tục. File đang mở không bị đóng.')) return;
-  state.messages = []; state.proposal = null; persist(); switchTab('chat');
+// chat = null là cuộc trò chuyện mới. Từ tab khác quay lại đúng cuộc đang mở thì giữ nguyên mọi thứ đang dở.
+function openChat(chat) {
+  if (chat !== state.chat || state.tab === 'chat') {
+    if (state.busy) return flash('Dừng hoặc chờ yêu cầu hiện tại trước khi đổi cuộc trò chuyện.', true);
+    if (state.proposal && !confirm('Bỏ đề xuất chỉnh sửa đang chờ duyệt?')) return;
+    state.chat = chat; state.proposal = null;
+  }
+  switchTab('chat');
+  if (matchMedia('(hover: hover)').matches) $('#prompt').focus({ preventScroll: true });
+}
+function deleteChat(chat) {
+  if (state.busy) return flash('Dừng hoặc chờ yêu cầu hiện tại trước khi xoá.', true);
+  if (!confirm(`Xoá “${chatTitle(chat)}”? Không khôi phục được.`)) return;
+  state.chats = state.chats.filter(c => c !== chat); if (state.chat === chat) { state.chat = null; state.proposal = null; }
+  persist(); render();
 }
 window.addEventListener('beforeunload', e => { if (state.updated || state.busy || state.draft) { e.preventDefault(); e.returnValue = ''; } });
-// Đổi hoặc xoá khoá ở tab khác thì tab này cũng theo.
+// Tab khác đổi lịch sử, đổi hoặc xoá khoá thì tab này cũng theo.
+window.addEventListener('storage', e => {
+  if (e.key !== HISTORY_KEY || !state.prefs.saveHistory) return;
+  const open = state.chat;
+  state.chats = loadHistory(true).map(c => { if (c.id !== open?.id) return c; if (c.messages.length > open.messages.length) return state.chat = c; return open; });
+  state.tab === 'chat' ? render() : updateHeader();
+});
 window.addEventListener('storage', e => { if (e.key !== CONNECTIONS_KEY && e.key !== null) return; state.connections = loadConnections(); state.consent = false; state.tab === 'settings' ? render() : updateHeader(); });
 // iOS không co trang khi bàn phím mở: thu khung app theo phần màn hình còn thấy để ô nhập không bị che.
 const viewport = window.visualViewport;

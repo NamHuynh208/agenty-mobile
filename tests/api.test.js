@@ -42,9 +42,12 @@ test('Preferences never persist API key even when supplied', () => {
 });
 test('History opt-in, schema guards and bound', () => {
   const s = memoryStore(), messages = Array.from({ length: 100 }, () => ({ role: 'user', content: 'QA' }));
-  saveHistory(messages, false, s); assert.deepEqual(loadHistory(false, s), []);
-  saveHistory(messages, true, s); assert.equal(loadHistory(true, s).length, 30);
-  saveHistory(messages, false, s); assert.equal(s.values.size, 0);
+  const chats = Array.from({ length: 40 }, (_, i) => ({ id: 'c' + i, messages }));
+  saveHistory(chats, false, s); assert.deepEqual(loadHistory(false, s), []);
+  saveHistory(chats, true, s); assert.equal(loadHistory(true, s).length, 30); assert.equal(loadHistory(true, s)[0].id, 'c0'); assert.equal(loadHistory(true, s)[0].messages.length, 30);
+  const big = Array.from({ length: 30 }, () => ({ role: 'user', content: 'x'.repeat(12000) }));
+  saveHistory(chats.map(c => ({ ...c, messages: big })), true, s); assert.ok(loadHistory(true, s).length > 1); assert.ok(s.getItem('agenty-mobile-chat-v1').length < 2_100_000);
+  saveHistory(chats, false, s); assert.equal(s.values.size, 0);
   s.setItem('agenty-mobile-chat-v1', '{}'); assert.deepEqual(loadHistory(true, s), []);
 });
 const old = 'agenty-mobile-preferences-v1';
@@ -72,7 +75,7 @@ test('Upgrade keeps the address, model, theme and history of the previous versio
   s.setItem('agenty-mobile-chat-v1', '[{"role":"user","content":"cũ"}]');
   assert.deepEqual(connectionFor(loadConnections(s)), { provider: 'custom', endpoint: 'https://my.example/v1', key: '', model: 'mine' });
   assert.deepEqual(loadPreferences(s), { theme: 'dark', saveHistory: true });
-  assert.equal(loadHistory(true, s)[0].content, 'cũ');
+  assert.equal(loadHistory(true, s)[0].messages[0].content, 'cũ');
   savePreferences({ theme: 'light', saveHistory: true }, s);
   assert.equal(connectionFor(loadConnections(s)).model, 'mine');
   s.setItem(old, JSON.stringify({ endpoint: 'https://api.openai.com/v1', model: 'gpt' }));

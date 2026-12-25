@@ -5,5 +5,13 @@
   "zipBytes": 1841677,
   "sha256": "df825754084fe5716691bc5aab02a7e1e9f8ccb8082a281cfe5a0fc2ae61fec9",
   "containsAPIKey": false,
-  "deployed": false
+  "deployed": true,
+  "verifiedAt": "2026-12-25",
+  "deploymentTarget": "https://agenty.namprojects.site",
+  "checks": [
+    "HTTPS 200",
+    "missing files return 404",
+    "service worker works offline",
+    "fonts, icons and assets match the build"
+  ]
 }

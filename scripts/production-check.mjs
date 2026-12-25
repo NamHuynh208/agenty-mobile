@@ -15,12 +15,9 @@ for (const [name, type] of Object.entries({ chromium, webkit })) {
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await page.getByRole('button', { name: 'Mở menu', exact: true }).waitFor();
   const cacheFiles = await page.evaluate(async () => { const key = (await caches.keys()).find(k => k.startsWith('agenty-')); return (await (await caches.open(key)).keys()).map(r => r.url); });
-  console.log(name, 'cache-probe', await page.evaluate(async () => { const k = (await caches.keys())[0], c = await caches.open(k); const rs = await c.keys(); const p = rs.find(r => /assets\/app-.*\.js/.test(r.url)); const response = await c.match(p); return { headers: Object.fromEntries(response.headers), bytes: (await response.arrayBuffer()).byteLength, control: navigator.serviceWorker.controller?.scriptURL }; }));
+  console.log(name, 'cache-probe', await page.evaluate(async () => { const k = (await caches.keys())[0], c = await caches.open(k); const rs = await c.keys(); const p = rs.find(r => /assets\/index-.*\.js/.test(r.url)); const response = await c.match(p); return { headers: Object.fromEntries(response.headers), bytes: (await response.arrayBuffer()).byteLength, control: navigator.serviceWorker.controller?.scriptURL }; }));
   if (!cacheFiles.some(url => url.includes('Roboto-Regular.ttf'))) throw new Error(name + ': font not cached');
-  if (cacheFiles.some(url => url.includes('demo'))) throw new Error(name + ': demo page is in the app cache');
   if (cacheFiles.some(url => /_headers|404\.html/.test(url))) throw new Error(name + ': a file the host does not serve is in the app cache');
-  const demo = await context.newPage(); await demo.goto('http://127.0.0.1:4173/demo');
-  await demo.getByText('Bản demo.', { exact: true }).waitFor(); await demo.close();
   await context.setOffline(true); await page.reload();
   try { await page.getByRole('button', { name: 'Mở menu', exact: true }).click({ timeout: 10000 }); await page.getByRole('navigation').getByRole('button', { name: 'Tài liệu', exact: true }).click(); }
   catch (e) { console.log(name, 'offline failed', JSON.stringify({ errors, body: await page.locator('body').innerText(), cacheFiles })); await page.screenshot({ path: 'test-results/offline-failure.png' }); throw e; }

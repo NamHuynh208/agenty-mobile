@@ -435,8 +435,7 @@ function fitKeyboard() {
   root.style.setProperty('--visible-top', open ? viewport.offsetTop + 'px' : '0px');
 }
 viewport?.addEventListener('resize', fitKeyboard); viewport?.addEventListener('scroll', fitKeyboard);
-// Trang demo không đăng ký service worker: cache offline chỉ dành cho app thật.
-if ('serviceWorker' in navigator && import.meta.env.PROD && !('demo' in document.documentElement.dataset)) navigator.serviceWorker.register('./sw.js').catch(() => flash('Không bật được cache offline. App vẫn dùng được khi có mạng; hãy mở qua HTTPS.', true));
+if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => flash('Không bật được cache offline. App vẫn dùng được khi có mạng; hãy mở qua HTTPS.', true));
 window.addEventListener('offline', () => flash('Đang offline. Chỉnh file thủ công vẫn dùng được nếu tài nguyên đã cache; gọi AI cần mạng.'));
 render();
 showLatest();

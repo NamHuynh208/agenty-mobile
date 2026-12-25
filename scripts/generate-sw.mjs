@@ -4,8 +4,8 @@ import { createHash } from 'node:crypto';
 const root = new URL('../dist/', import.meta.url);
 async function files(dir) { const list = []; for (const e of await readdir(dir, { withFileTypes: true })) { const p = join(dir, e.name); if (e.isDirectory()) list.push(...await files(p)); else if (e.name !== 'sw.js') list.push(p); } return list; }
 const { fileURLToPath } = await import('node:url');
-const dir = fileURLToPath(root), // Trang /demo luôn lấy từ mạng. _headers và 404.html không tải được với mã 200, để trong danh sách là cài cache thất bại.
-  paths = (await files(dir)).filter(p => !/^(demo\.html|404\.html|_headers|assets[\\/]demo-)/.test(relative(dir, p))), hash = createHash('sha256');
+const dir = fileURLToPath(root), // _headers và 404.html không tải được với mã 200, để trong danh sách là cài cache thất bại.
+  paths = (await files(dir)).filter(p => !/^(404\.html|_headers)/.test(relative(dir, p))), hash = createHash('sha256');
 for (const p of paths) hash.update(await readFile(p));
 const urls = ['./', ...paths.map(p => './' + relative(dir, p).replaceAll('\\', '/'))];
 const name = 'agenty-' + hash.digest('hex').slice(0, 12);

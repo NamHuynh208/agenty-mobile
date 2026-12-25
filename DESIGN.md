@@ -118,7 +118,6 @@ It is a web PWA, not a native iOS interface. Source of truth: `src/style.css` an
 - **Consent:** states how many items go to which address. Changing file, scope, provider or key clears it.
 - **Before/after review:** each change shows labelled **Trước** and **Sau** blocks. A proposal is not an edit until it is applied, and an applied edit is not a saved file.
 - **Provider form:** a provider fills in a read-only address; "Khác" makes it editable. The form says that keys are stored unencrypted on this device and has a button that erases all of them.
-- **Demo bar:** only on `/demo`; says that the AI is simulated and opens the sample files.
 
 Touch targets are at least 44px. Focus uses a 3px accent outline. Hover styles apply only with `hover: hover`. On a mouse-driven desktop the rail rows are 32px. Motion (drawer slide, menu, message rise, waiting dots) runs only with `prefers-reduced-motion: no-preference`.
 

@@ -34,7 +34,6 @@ web
 - Tạo file mới và xuất bản chỉnh sửa, không ghi đè file gốc. Không hứa tương đương toàn bộ Microsoft Office hoặc Agenty Windows.
 - API OpenAI-compatible cần HTTPS và CORS cho origin PWA. Không thể lách CORS bằng app client-only.
 - Không nhúng khoá, không thực thi code do model sinh. Khoá, địa chỉ và model được lưu trên thiết bị (localStorage, mỗi nhà cung cấp một khoá) để lần sau không phải nhập lại; cài đặt phải nói rõ điều này và có nút xoá, không gọi đó là Keychain.
-- Trang `/demo` công khai: giao diện thật, dữ liệu mẫu, AI giả lập, không gọi ra ngoài và không đụng bộ nhớ của app thật.
 - Tài liệu chỉ được gửi đến endpoint đã cấu hình khi người dùng xác nhận; không có telemetry hoặc upload server khác.
 
 ## Product Principles

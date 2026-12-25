@@ -27,6 +27,11 @@ async function record(page) {
   });
   return sent;
 }
+async function connected(page) {
+  await record(page);
+  await page.addInitScript(() => { localStorage['agenty-mobile-connections-v1'] ??= '{"provider":"openai","items":{"openai":{"key":"fake","model":"m1"}}}'; });
+  await page.goto('/');
+}
 
 test('saved connection works after reopening, erasing removes every key', async ({ page, context }) => {
   const sent = await record(page);
@@ -82,40 +87,6 @@ test('settings saved by the previous version are kept', async ({ page }) => {
   await expect(page.getByLabel('Địa chỉ API', { exact: true })).toHaveValue('https://mine.example/v1');
   await expect(page.getByLabel('Model chat')).toHaveValue('my-model');
 });
-test('demo runs without a key, calls no outside server and leaves the real app alone', async ({ page }) => {
-  const outside = [], errors = [];
-  page.on('request', r => { const u = new URL(r.url()); if (/^http/.test(u.protocol) && u.hostname !== '127.0.0.1') outside.push(r.url()); });
-  page.on('pageerror', e => errors.push(e.message));
-  await page.addInitScript(() => localStorage.setItem('agenty-mobile-connections-v1', '{"provider":"openai","items":{"openai":{"key":"REAL_KEY","model":"real-model"}}}'));
-  await page.goto('/demo');
-  await expect(page.getByText('Bản demo.', { exact: true })).toBeVisible();
-  await expect(page.locator('#api-status')).toContainText('AI giả lập');
-  await page.getByLabel('Yêu cầu cho trợ lý').fill('Chào bạn');
-  await page.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click();
-  await expect(page.locator('.thinking')).toBeVisible();
-  await expect(page.locator('.message.assistant')).toContainText('giả lập');
-  await page.getByRole('button', { name: 'Excel mẫu', exact: true }).click();
-  await page.getByRole('checkbox', { name: /Tôi đồng ý gửi/ }).check();
-  await page.getByLabel('Yêu cầu cho trợ lý').fill('Kiểm tra bảng này');
-  await page.getByRole('button', { name: 'Đề xuất chỉnh sửa file bằng AI', exact: true }).click();
-  await expect(page.locator('.diff.after')).toContainText('6630000');
-  await page.getByRole('button', { name: 'Áp dụng 1 thay đổi', exact: true }).click();
-  await expect(page.locator('.file-info').first()).toContainText('có bản sửa');
-  page.on('dialog', d => d.accept());
-  await page.getByRole('button', { name: 'Word mẫu', exact: true }).click();
-  await expect(page.locator('.file-info').first()).toContainText('Bao_cao_tuan_50.docx');
-  await open(page, 'Cài đặt');
-  await page.getByRole('button', { name: 'Lưu cài đặt', exact: true }).click();
-  await page.getByRole('button', { name: 'Xoá khoá khỏi thiết bị', exact: true }).click();
-  await expect(page.locator('#api-status')).toContainText('Thêm API');
-  // Bộ nhớ thật xem qua iframe cùng địa chỉ, vì trang demo đã thay localStorage của nó.
-  const real = await page.evaluate(() => { const f = document.body.appendChild(document.createElement('iframe')); return { ...f.contentWindow.localStorage }; });
-  expect(Object.keys(real)).toEqual(['agenty-mobile-connections-v1']); expect(real['agenty-mobile-connections-v1']).toContain('REAL_KEY');
-  expect(outside).toEqual([]);
-  // Kể cả khi mã giả lập bị vượt qua, CSP vẫn chặn.
-  const blocked = await page.evaluate(() => new Promise(r => { const x = new XMLHttpRequest(); x.open('GET', 'https://api.openai.com/v1/models'); x.onerror = () => r(true); x.onload = () => r(false); try { x.send(); } catch { r(true); } }));
-  expect(blocked).toBe(true); expect(errors).toEqual([]);
-});
 test('app shell shrinks above the on-screen keyboard', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => { Object.defineProperty(visualViewport, 'height', { configurable: true, value: innerHeight - 300 }); visualViewport.dispatchEvent(new Event('resize')); });
@@ -139,7 +110,7 @@ test('connection menu switches between saved providers and sends only that key',
   await expect(page.getByRole('heading', { name: 'Tạo XLSX', exact: true })).toBeVisible();
 });
 test('formatted answers render as elements, never as HTML', async ({ page }) => {
-  await page.goto('/demo');
+  await connected(page);
   await page.evaluate(() => { window.fetch = async () => Response.json({ choices: [{ message: { content: '**Kết quả:** tốt\n\n- một\n- <img src=x onerror="window.evil=1">\n\n| A | B |\n|---|---|\n| 1 | 2 |' } }] }); });
   await page.getByLabel('Yêu cầu cho trợ lý').fill('Dòng một\n**không đổi**');
   await page.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click();
@@ -162,7 +133,7 @@ test('model menu fills itself from the saved key and picks a model', async ({ pa
   expect(sent).toEqual([['api.openai.com', `Bearer ${KEYS.openai}`]]);
 });
 test('new chat keeps earlier chats in the list, where they reopen and can be deleted', async ({ page }) => {
-  await page.goto('/demo');
+  await connected(page);
   const nav = page.getByRole('navigation'), menu = page.getByRole('button', { name: 'Mở menu', exact: true }), fresh = nav.getByRole('button', { name: 'Cuộc trò chuyện mới', exact: true });
   const say = async text => { await page.getByLabel('Yêu cầu cho trợ lý').fill(text); await page.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click(); await expect(page.locator('.message.assistant')).toHaveCount(1); };
   await say('Câu thứ nhất'); await menu.click();

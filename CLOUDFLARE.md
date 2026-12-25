@@ -55,7 +55,7 @@ Cloudflare Pages **không sửa được CORS của API bên thứ ba** chỉ b�
 
 - HTTPS hợp lệ, custom domain Active, không vòng redirect.
 - Mở app → menu có Trợ lý, Tài liệu, Cài đặt; thử tạo DOCX/PDF giả rồi tải/chia sẻ vào Files.
-- Mở `/demo` (đã gỡ): phải trả 404.
+- Mở `/demo` (đã gỡ): phải chuyển về trang chính nhờ `public/_redirects`.
 - API key không có trong source/build; người dùng nhập trong app và key được lưu trên thiết bị đó. Đóng mở lại app phải còn kết nối. `/models` không thay thế kiểm tra chat.
 - iPhone có thể xoá RAM/tab khi chuyển app; lưu tài liệu ra Files trước khi đóng.
 - Tắt mạng sau lần tải thành công: mở lại được app/tạo tài liệu đơn giản; AI cần mạng.
